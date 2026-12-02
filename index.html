@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- LearnWow member pass (do not remove): gets the member pass from nusparklearnwow.com and shows the Join screen when a visitor runs out of tries -->
+<script>
+(function () {
+  if (window.__lwgate) return; window.__lwgate = 1;
+  var JOIN = "https://nusparklearnwow.com/join/", LOGIN = "https://nusparklearnwow.com/membership-login/";
+  var LW = { pass: null, vid: "" };
+  try { LW.vid = localStorage.getItem("lw_vid") || ""; if (!LW.vid) { LW.vid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem("lw_vid", LW.vid); } }
+  catch (e) { LW.vid = "s" + Math.random().toString(36).slice(2, 12); }
+  var okHost = /(^|\.)(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/;
+  var ready = new Promise(function (done) {
+    if (window.parent === window) return done();
+    var fin = false, end = function () { if (!fin) { fin = true; done(); } };
+    window.addEventListener("message", function (e) {
+      var d = e.data; if (!d || d.type !== "lw-pass") return;
+      try { if (!okHost.test(new URL(e.origin).hostname)) return; } catch (x) { return; }
+      LW.pass = d.pass || null;
+      if (d.vid && /^[a-z0-9]{6,40}$/i.test(d.vid)) LW.vid = "w" + d.vid;
+      end();
+    });
+    try { window.parent.postMessage({ type: "lw-pass-request" }, "*"); } catch (x) {}
+    setTimeout(end, 1500);
+  });
+
+  var lastAct = 0;
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function (e) { if (e.isTrusted) lastAct = Date.now(); }, true); });
+
+  var shown = false;
+  function show(j) {
+    if (shown) return; shown = true;
+    var reason = j && j.lwgate;
+    var title = reason === "budget" ? "You've reached this month's limit" : reason === "preview" ? "This is a members feature" : "You've used your tries";
+    var text = reason === "budget"
+      ? "Your membership has hit its monthly usage limit. It resets at the start of next month. Questions? Contact us at nusparklearnwow.com/support."
+      : "Join LearnWow to unlock all 40+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
+    var box = document.createElement("div");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(10,25,60,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif");
+    var btn = "display:inline-block;margin:6px;padding:14px 28px;border-radius:40px;font-weight:800;font-size:17px;text-decoration:none;";
+    box.innerHTML =
+      '<div style="background:#123166;color:#fff;max-width:440px;width:100%;border-radius:22px;padding:30px 26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
+      '<div style="font-size:40px;line-height:1;color:#F2B33D">&#10022;</div>' +
+      '<div style="font-size:24px;font-weight:800;margin:10px 0 8px">' + title + '</div>' +
+      '<div style="font-size:16px;line-height:1.5;opacity:.92;margin-bottom:18px">' + text + '</div>' +
+      (reason === "budget" ? "" : '<a target="_top" href="' + JOIN + '" style="' + btn + 'background:#F2B33D;color:#123166">Join Now</a>') +
+      '<a target="_top" href="' + LOGIN + '" style="' + btn + 'background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)">Member Log In</a>' +
+      '<div><button type="button" style="margin-top:10px;background:none;border:0;color:#cfd8ef;font-size:14px;cursor:pointer;text-decoration:underline">Keep looking around</button></div>' +
+      "</div>";
+    box.querySelector("button").onclick = function () { box.remove(); shown = false; };
+    (document.body || document.documentElement).appendChild(box);
+  }
+
+  // Tries left: a small note for visitors ("3 of 8 tries left"), plus a friendly heads-up on the last one.
+  var nudged = false;
+  function tries(left, total) {
+    if (!(left >= 0)) return;
+    var el = document.getElementById("lwTries");
+    if (!el) {
+      el = document.createElement("div"); el.id = "lwTries";
+      el.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#123166;color:#fff;border:2px solid #F2B33D;border-radius:999px;padding:7px 12px 7px 14px;font:600 13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center");
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.innerHTML = '<span>&#10022; ' + left + (total ? ' of ' + total : '') + ' tr' + (left === 1 ? 'y' : 'ies') + ' left</span><a target="_top" href="' + JOIN + '" style="color:#F2B33D;font-weight:800;text-decoration:none">Join</a><button type="button" aria-label="Hide" style="background:none;border:0;color:#cfd8ef;font-size:15px;cursor:pointer;padding:0 0 0 2px">&times;</button>';
+    el.querySelector("button").onclick = function () { el.remove(); };
+    if (left === 1 && !nudged) {
+      nudged = true;
+      var n = document.createElement("div");
+      n.setAttribute("style", "position:fixed;left:12px;bottom:58px;z-index:2147483646;max-width:300px;background:#fff;color:#123166;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);border-top:4px solid #F2B33D");
+      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 40+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
+      n.querySelector("button").onclick = function () { n.remove(); };
+      (document.body || document.documentElement).appendChild(n);
+      setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
+    }
+  }
+
+  var of = window.fetch && window.fetch.bind(window);
+  if (!of) return;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input || "");
+    var u; try { u = new URL(url, location.href); } catch (e) { return of(input, init); }
+    if (u.origin !== location.origin || u.pathname.indexOf("/api/") !== 0) return of(input, init);
+    var act = Date.now() - lastAct < 30000;
+    return ready.then(function () {
+      var o = {}; if (init) for (var k in init) o[k] = init[k];
+      var hd = new Headers(o.headers || (typeof input !== "string" && input && input.headers) || undefined);
+      if (LW.pass) hd.set("x-lw-pass", LW.pass);
+      hd.set("x-lw-vid", LW.vid);
+      if (act) hd.set("x-lw-act", "1");
+      o.headers = hd;
+      return of(input, o);
+    }).then(function (r) {
+      if (r.status === 402) r.clone().json().then(function (j) { if (j && j.lwgate) show(j); }).catch(function () {});
+      try { var tl = r.headers.get("x-lw-left"); if (tl !== null && r.status !== 402) tries(parseInt(tl, 10), parseInt(r.headers.get("x-lw-total") || "0", 10)); } catch (e) {}
+      return r;
+    });
+  };
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Mini Book | Learn...Wow!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#FFF8EC; --card:#FFFFFF; --ink:#1D2B36; --muted:#55636E; --teal:#0F4C5C; --teal2:#0B3A47;
+  --coral:#E36414; --coral2:#C4520C; --sun:#FFB703; --sun2:#FFE7A8; --line:#EADFCB; --mint:#E6F4EF; --z:1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;font-size:19px;line-height:1.6}
+h1,h2,h3,h4{font-family:'Fredoka',system-ui,sans-serif;margin:0;line-height:1.2;color:var(--teal)}
+button,input,select,textarea{font-family:'Nunito',system-ui,sans-serif;font-size:18px}
+button{cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:16px;zoom:var(--z)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:6px 0 12px;border-bottom:4px dashed var(--sun)}
+.brand h1{font-size:42px;font-weight:700}
+.brand h1 span{color:var(--coral)}
+.brand p{margin:0;color:var(--muted);font-weight:700}
+.tright{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:2px solid var(--teal);background:#fff;color:var(--teal);padding:10px 18px;border-radius:999px;font-weight:800}
+.btn:hover{background:var(--mint)}
+.btn.main{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.main:hover{background:var(--coral2)}
+.btn.dark{background:var(--teal);color:#fff}
+.btn.dark:hover{background:var(--teal2)}
+.btn.small{padding:7px 13px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:default}
+.sizes{display:flex;border:2px solid var(--teal);border-radius:999px;overflow:hidden;background:#fff}
+.sizes button{border:0;background:none;padding:6px 12px;font-weight:800;color:var(--teal)}
+.banner{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:14px 0}
+.banner img,.banner .ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.12);display:block}
+.ph{background:linear-gradient(135deg,var(--sun2),#FFD6BA);display:flex;align-items:center;justify-content:center;text-align:center;font:700 12px/1.25 'Nunito';color:var(--teal);padding:6px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.steps span{font:700 14px 'Nunito';padding:4px 11px;border-radius:999px;background:#fff;border:2px solid var(--line);color:var(--muted)}
+.steps span.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.steps span.done{background:var(--mint);border-color:#BFE3D6;color:var(--teal)}
+.card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 3px 14px rgba(29,43,54,.08);margin-bottom:16px}
+.card h2{font-size:30px;margin-bottom:6px}
+.card h3{font-size:23px;margin:18px 0 4px}
+.lead{color:var(--muted);margin:0 0 10px}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.path{border:3px solid var(--line);border-radius:20px;padding:20px;background:#fff;text-align:left;font-size:18px;color:var(--ink);transition:.15s}
+.path:hover{border-color:var(--coral);transform:translateY(-2px)}
+.path .big{font-size:46px;line-height:1}
+.path h3{font-size:26px;margin:8px 0 2px}
+.path .age{display:inline-block;background:var(--sun);color:var(--teal2);font-weight:800;border-radius:999px;padding:2px 12px;font-size:15px}
+.field{margin:14px 0}
+.field label{display:block;font-weight:800;color:var(--teal);font-size:19px}
+.ex{color:var(--muted);font-size:16px;margin:2px 0 6px}
+.field input,.field textarea,.field select{width:100%;padding:11px 13px;border:2px solid #D9CDB6;border-radius:12px;background:#FFFDF8;color:var(--ink)}
+.field textarea{min-height:76px;resize:vertical}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--coral)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{border:2px solid #D9CDB6;background:#FFFDF8;border-radius:999px;padding:6px 13px;font-weight:700;font-size:16px;color:var(--ink)}
+.chip:hover{border-color:var(--coral)}
+.chip.on{background:var(--coral);border-color:var(--coral);color:#fff}
+.def{background:var(--mint);border-left:5px solid var(--teal);border-radius:10px;padding:8px 12px;font-size:16px;margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.err{color:#B3261E;font-weight:800;margin-top:8px;min-height:1px}
+.styles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.style{border:3px solid var(--line);border-radius:16px;background:#fff;padding:10px;text-align:left;color:var(--ink);font-size:15px}
+.style.on{border-color:var(--coral);box-shadow:0 0 0 3px #FFD6BA}
+.style img,.style .ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-bottom:6px}
+.style b{display:block;font-size:17px;color:var(--teal)}
+.budget{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bud{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+.bud .nm{flex:1}
+.bud .nm b{display:block;color:var(--teal)}
+.bud .nm small{color:var(--muted);font-size:14px;line-height:1.3;display:block}
+.bud button{width:38px;height:38px;border-radius:50%;border:2px solid var(--teal);background:#fff;color:var(--teal);font-weight:800;font-size:20px;line-height:1}
+.bud .n{min-width:28px;text-align:center;font:700 24px 'Fredoka';color:var(--coral)}
+.meter{position:sticky;top:6px;z-index:5;background:var(--teal);color:#fff;border-radius:14px;padding:10px 16px;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.meter .bar{flex:1;height:10px;background:rgba(255,255,255,.25);border-radius:9px;margin:0 14px;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--sun);width:0;transition:.2s}
+.toc li{margin:8px 0;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;list-style:none}
+.toc ol{padding:0;margin:0;counter-reset:c}
+.toc .cat{font-size:13px;font-weight:800;color:#fff;background:var(--teal);border-radius:999px;padding:1px 9px;margin-right:6px}
+.toc input{width:100%;margin-top:6px;padding:8px 10px;border:2px solid #D9CDB6;border-radius:10px;font-weight:700}
+.toc .about{color:var(--muted);font-size:15px;margin:4px 0}
+.stage{font:700 14px 'Nunito';letter-spacing:.8px;text-transform:uppercase;color:var(--coral);margin:18px 0 6px}
+.page{background:#FFFDF8;border:2px solid var(--line);border-radius:16px;padding:18px 20px;margin:10px 0;font-family:'Merriweather',Georgia,serif;font-size:18px;line-height:1.75}
+.page h4{font-family:'Fredoka';font-size:22px;color:var(--teal);margin-bottom:6px}
+.page .pn{font:800 13px 'Nunito';color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.page p{margin:0 0 10px}
+.page .dyk{font-family:'Nunito';font-size:16px;background:var(--sun2);border-radius:10px;padding:8px 12px;margin-top:8px}
+.page .tools{font-family:'Nunito';display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.page.new{animation:pop .5s ease}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tweak{font-family:'Nunito';margin-top:10px;background:var(--mint);border-radius:12px;padding:12px}
+.tweak input,.tweak textarea{width:100%;padding:9px 11px;border:2px solid #BFE3D6;border-radius:10px}
+.tweak textarea{min-height:170px;font-family:'Merriweather',serif;font-size:16px}
+.pause{background:linear-gradient(135deg,#FFF1D0,#FFE1CC);border:3px solid var(--sun);border-radius:20px;padding:20px;margin:16px 0}
+.pause .who{display:flex;gap:12px;align-items:flex-start}
+.pause .face{font-size:44px;line-height:1}
+.pause h3{margin:0 0 4px;font-size:25px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;border:2px solid var(--coral);border-radius:14px;background:#fff;font-weight:700;color:var(--ink)}
+.opt:hover{background:#FFF4EA}
+.opt b{color:var(--coral);margin-right:6px}
+.loading{display:flex;align-items:center;gap:12px;padding:16px;border-radius:14px;background:#fff;border:2px dashed var(--line);margin:12px 0;font-weight:700;color:var(--teal)}
+.pen{font-size:32px;animation:wig 1s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+.slot{display:grid;grid-template-columns:200px 1fr;gap:14px;border:2px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:#fff}
+.slot .pv{width:200px;aspect-ratio:4/3;border-radius:12px;border:2px dashed #D9CDB6;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:14px;background:#FFFDF8;overflow:hidden}
+.slot .pv img{width:100%;height:100%;object-fit:cover}
+.slot .pr{font-size:15px;background:#F6F1E7;border-radius:10px;padding:8px 10px;margin:6px 0;line-height:1.45}
+.slot h4{font-size:19px}
+.howto{background:var(--mint);border-radius:16px;padding:14px 18px}
+.howto ol{margin:6px 0 0;padding-left:22px}
+.howto li{margin:4px 0}
+.ans{background:#FFFDF8;border:2px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
+.note{font-size:15px;color:var(--muted);margin-top:10px}
+/* Mr. Paul hints drawer (starts closed) */
+#hints{position:fixed;top:0;right:0;height:100%;width:min(380px,92vw);background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.18);transform:translateX(105%);transition:.25s;z-index:50;padding:20px;overflow:auto}
+#hints.on{transform:none}
+#hints .face{font-size:54px;line-height:1}
+#hints h3{font-size:24px;margin:6px 0}
+/* read-aloud bar */
+#readbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--teal);color:#fff;border-radius:999px;padding:8px 10px 8px 18px;display:none;gap:8px;align-items:center;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:800}
+#readbar.on{display:flex}
+#readbar button{border:0;border-radius:999px;padding:7px 13px;font-weight:800;background:#fff;color:var(--teal)}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:60;display:none}
+.foot{text-align:center;color:var(--muted);font-size:14px;margin:24px 0 8px}
+@media (max-width:760px){
+  body{font-size:18px}
+  .banner{grid-template-columns:repeat(4,1fr)}
+  .paths,.two,.budget{grid-template-columns:1fr}
+  .styles{grid-template-columns:1fr 1fr}
+  .slot{grid-template-columns:1fr}
+  .slot .pv{width:100%}
+  .brand h1{font-size:34px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><h1>My Mini <span>Book</span></h1><p>Learn...Wow! · Create your own book, with your name on it</p></div>
+    <div class="tright">
+      <div class="sizes" title="Text size"><button onclick="zoom(-1)">A−</button><button onclick="zoom(0)">A</button><button onclick="zoom(1)">A+</button></div>
+      <button class="btn small" onclick="toggleHints(true)">💡 Mr. Paul Hints</button>
+      <button class="btn small dark" onclick="backToStart()">Back to Start</button>
+    </div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="steps" id="steps"></div>
+  <div id="screen"></div>
+  <div class="foot">My Mini Book · a Learn...Wow! experience from NuSpark Publishing</div>
+</div>
+
+<div id="hints">
+  <div class="row" style="margin:0;justify-content:space-between"><div class="face">👨‍🏫</div><button class="btn small dark" onclick="toggleHints(false)">Close</button></div>
+  <h3>Mr. Paul Hints</h3>
+  <div id="hintBody"></div>
+</div>
+<div id="readbar"><span id="readLabel">Reading...</span><button onclick="pauseRead()" id="pauseBtn">Pause</button><button onclick="restartRead()">Restart</button><button onclick="stopRead()">Stop</button></div>
+<div id="toast"></div>
+
+<script>
+const API='/api/minibook';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rich=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const paras=s=>String(s||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>`<p>${rich(p)}</p>`).join('');
+const plain=s=>String(s||'').replace(/\*\*/g,'');
+
+/* ---------- banner (8 images: replace banner-1.jpg ... banner-8.jpg) ---------- */
+const BANNER=[['banner-1.jpg','Kid writing at a desk'],['banner-2.jpg','Open storybook'],['banner-3.jpg','Boy and his dog at the park'],['banner-4.jpg','Girl on a swing'],
+  ['banner-5.jpg','Adult reading in an armchair'],['banner-6.jpg','A classic sneaker'],['banner-7.jpg','A lipstick'],['banner-8.jpg','Mini books with a name on the cover']];
+$('banner').innerHTML=BANNER.map(([s,a])=>`<img src="${s}" alt="${esc(a)}" onerror="this.outerHTML='<div class=&quot;ph&quot;>${esc(a)}</div>'">`).join('');
+
+/* ---------- data ---------- */
+const KID_TOPICS=['A kid who didn\'t like recess today','A dog who wants to be a superhero','The new kid at school','A treasure map in the attic','A robot that can\'t stop sneezing','Lost at the county fair','The snow day that never ended','A talking backpack'];
+const ADULT_TOPICS=['The sneaker','Lipstick','The GPS','Coffee','Roller coasters','The zipper','Pizza','The smartphone'];
+const MOODS=[['Funny','jokes and silly moments'],['Adventurous','action and exploring'],['Mysterious','clues and secrets'],['Cozy','warm and comforting'],['A Little Spooky','a gentle shiver, nothing too scary'],['Heartwarming','friendship and feel-good moments']];
+const SEASONS=['Spring','Summer','Fall','Winter','Any time of year'];
+const ERAS=['Today','Long ago','The future','A make-believe world'];
+const CATS=[
+  ['History','where it came from and how it changed'],
+  ['People Behind It','the inventors, makers and stars'],
+  ['Science','the science that makes it possible'],
+  ['Technology','the machines and materials involved'],
+  ['How It Works','what happens inside, step by step'],
+  ['Trends','fads, styles and big moments in culture'],
+  ['Where It Is Today','how it\'s made and used right now'],
+  ['The Future','what could come next']];
+const PRESETS={Balanced:[2,1,1,2,2,1,2,1],'History Story':[5,2,1,1,1,1,1,0],'Tech Story':[1,0,2,4,3,0,1,1]};
+const STYLES=[
+  ['none','No pictures','Words only, like a regular book. You can always add pictures later.'],
+  ['cartoon','Cartoon','Bold outlines, bright flat colors and big expressive faces, like a Saturday-morning show.'],
+  ['storybook','Storybook','Soft, painted look with gentle colors and more detail, like a classic picture book.'],
+  ['realistic','Realistic','Looks almost like a photo.']];
+const STAGES=['The Beginning','Rising Action','The Plot Twist','Climax and Resolution'];
+const LOADS={story:['Sharpening the pencils...','Bringing your characters to life...','Building your setting...','Writing the next pages...'],
+  learn:['Opening the library...','Checking the facts...','Writing your chapters...','Adding a Did You Know...']};
+
+let S=freshState();
+function freshState(){ return {mode:null,step:'start',author:'',story:{moods:[]},style:'none',pages:[],choices:[],part:0,pause:null,lesson:'',bookTitle:'',subtitle:'',
+  topic:'',include:'',budget:[0,0,0,0,0,0,0,0],toc:[],prompts:null,imgMode:'cover',images:{},busy:false,tweakOpen:-1,editOpen:-1}; }
+
+/* ---------- steps bar ---------- */
+const FLOW={story:[['story1','Your idea'],['story2','Characters & setting'],['story3','Problem & mood'],['write','Write it together'],['review','Tweak'],['pictures','Pictures'],['finish','Download']],
+  learn:[['learn1','Your topic'],['learn2','Page budget'],['toc','Contents'],['write','Write it'],['review','Tweak'],['pictures','Pictures'],['finish','Download']]};
+function drawSteps(){
+  if(!S.mode){ $('steps').innerHTML=''; return; }
+  let flow=FLOW[S.mode].filter(f=>f[0]!=='pictures'||S.style!=='none');
+  const i=flow.findIndex(f=>f[0]===S.step);
+  $('steps').innerHTML=flow.map((f,k)=>`<span class="${k===i?'on':k<i?'done':''}">${k+1}. ${f[1]}</span>`).join('');
+}
+function go(step){ stopRead(); S.step=step; render(); window.scrollTo({top:0,behavior:'smooth'}); try{ parent.postMessage({type:'lw-scroll-top'},'*'); }catch(e){} }
+
+/* ---------- api ---------- */
+async function api(payload){
+  let lastErr;
+  for(let a=0;a<2;a++){
+    try{
+      const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      let d={}; try{ d=await r.json(); }catch(e){}
+      if(r.ok) return d;
+      if(r.status===402){ const e=new Error('Members only'); e.gate=true; throw e; }
+      lastErr=new Error(d.error||'Mr. Paul hit a snag.');
+      if(r.status<500) break;
+    }catch(e){ if(e.gate) throw e; lastErr=new Error('The connection dropped for a moment.'); }
+    await new Promise(r=>setTimeout(r,1200));
+  }
+  throw lastErr;
+}
+let rot=null;
+function loading(kind){ const L=LOADS[kind]; let i=0; clearInterval(rot); rot=setInterval(()=>{ i=(i+1)%L.length; document.querySelectorAll('.loading .lt').forEach(e=>e.textContent=L[i]); },3000);
+  return `<div class="loading"><span class="pen">✏️</span><span class="lt">${L[0]}</span></div>`; }
+function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2200); }
+
+/* ---------- render ---------- */
+function render(){
+  drawSteps(); setHints();
+  const f={start:vStart,story1:vStory1,story2:vStory2,story3:vStory3,learn1:vLearn1,learn2:vLearn2,toc:vToc,write:vWrite,review:vReview,pictures:vPictures,finish:vFinish}[S.step];
+  $('screen').innerHTML=f();
+  if(S.step==='learn2') updMeter();
+}
+
+function vStart(){
+  return `<div class="card"><h2>Write your own mini book!</h2>
+  <p class="lead">You make the choices, Mr. Paul's AI writing partner helps put it into words, and you download a finished book with <b>your name on the cover</b>. Pick your book:</p>
+  <div class="paths">
+    <button class="path" onclick="pick('story')"><div class="big">📖</div><span class="age">Ages 10–15</span><h3>Story Book</h3>
+      Build a 12-page story. Pick your characters, setting, problem and mood, then make choices at the big moments as it's written.</button>
+    <button class="path" onclick="pick('learn')"><div class="big">📚</div><span class="age">16 and older</span><h3>Learning Book</h3>
+      Pick any topic you're curious about, like the sneaker or lipstick, decide how many pages go to history, science, tech and more, and get a 12-page mini book.</button>
+  </div></div>`;
+}
+function pick(m){ S=freshState(); S.mode=m; S.style=m==='story'?'cartoon':'none'; if(m==='learn') S.budget=PRESETS.Balanced.slice(); go(m==='story'?'story1':'learn1'); }
+
+function field(id,label,ex,val,type){
+  const v=esc(val||'');
+  const input=type==='area'?`<textarea id="${id}">${v}</textarea>`:`<input id="${id}" value="${v}" maxlength="${type==='short'?40:200}">`;
+  return `<div class="field"><label for="${id}">${label}</label>${ex?`<div class="ex">${ex}</div>`:''}${input}</div>`;
+}
+function chipRow(list,target){ return `<div class="chips">${list.map(t=>`<button class="chip" onclick="$('${target}').value=this.textContent">${esc(t)}</button>`).join('')}</div>`; }
+
+/* ----- story setup ----- */
+function vStory1(){ const s=S.story; return `<div class="card"><h2>Step 1: You and your idea</h2>
+  <p class="lead">Every book starts with an idea. It can be something that really happened, or something totally made up.</p>
+  ${field('inAuthor','Your first name (it goes on the cover)','',S.author,'short')}
+  ${field('inTopic','What is your story about?','Example: Johnny didn\'t like recess today. Or tap an idea below.',s.topic,'area')}
+  ${chipRow(KID_TOPICS,'inTopic')}
+  ${field('inTitle','Book title (optional)','Leave it blank and we\'ll suggest one.',s.title)}
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn" onclick="backToStart()">Back</button><button class="btn main" onclick="saveStory1()">Next: Characters & setting →</button></div></div>`; }
+function saveStory1(){ S.author=$('inAuthor').value.trim(); S.story.topic=$('inTopic').value.trim(); S.story.title=$('inTitle').value.trim();
+  if(!S.author||!S.story.topic){ $('err').textContent='Please add your first name and what your story is about.'; return; } go('story2'); }
+
+function vStory2(){ const s=S.story; return `<div class="card"><h2>Step 2: Characters and setting</h2>
+  <div class="def"><b>Characters</b> are the people, animals or creatures in a story. The <b>main character</b> (also called the hero) is the one the story is mostly about.</div>
+  ${field('inHero','Who is your main character? What are they like?','Example: Johnny, age 10, loves drawing but is shy on the playground.',s.hero,'area')}
+  ${field('inOthers','Any other characters? (optional)','Example: Biscuit, Johnny\'s goofy beagle, and Maya, the new girl in class.',s.others,'area')}
+  <div class="def">The <b>setting</b> is where and when a story happens.</div>
+  ${field('inPlace','Where does it happen?','Example: Maple Street Elementary and the park next door.',s.place)}
+  <div class="two">
+    <div class="field"><label for="inSeason">Time of year</label><select id="inSeason">${SEASONS.map(x=>`<option${s.season===x?' selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label for="inEra">When does it happen?</label><select id="inEra">${ERAS.map(x=>`<option${s.era===x?' selected':''}>${x}</option>`).join('')}</select></div>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn" onclick="keep2();go('story1')">Back</button><button class="btn main" onclick="saveStory2()">Next: Problem & mood →</button></div></div>`; }
+function keep2(){ Object.assign(S.story,{hero:$('inHero').value.trim(),others:$('inOthers').value.trim(),place:$('inPlace').value.trim(),season:$('inSeason').value,era:$('inEra').value}); }
+function saveStory2(){ keep2(); if(!S.story.hero||!S.story.place){ $('err').textContent='Please describe your main character and where the story happens.'; return; } go('story3'); }
+
+function vStory3(){ const s=S.story; return `<div class="card"><h2>Step 3: The problem, the mood and the pictures</h2>
+  <div class="def">Every good story has a <b>problem</b> (also called the <b>conflict</b>): something the main character has to deal with or solve.</div>
+  ${field('inProblem','What is the problem?','Example: The big kids always take the swings, so Johnny sits alone at recess.',s.problem,'area')}
+  <div class="def"><b>Cause and effect</b> means one thing makes another thing happen. The cause is the "why," and the effect is "what happens because of it."</div>
+  ${field('inCause','What causes the problem, or what does it lead to? (optional)','Example: Because Johnny sits alone, he starts drawing a secret map of the playground.',s.cause,'area')}
+  <h3>Pick a mood (up to 2)</h3>
+  <div class="def">The <b>mood</b> is the feeling a story gives the reader.</div>
+  <div class="chips">${MOODS.map(([m,d])=>`<button class="chip${s.moods.includes(m)?' on':''}" onclick="toggleMood('${m}',this)" title="${esc(d)}">${m}</button>`).join('')}</div>
+  <div class="ex">${MOODS.map(([m,d])=>`<b>${m}</b>: ${d}`).join(' · ')}</div>
+  ${field('inLesson','Is there a lesson? (optional)','Example: Being brave can help you make new friends.',s.lesson)}
+  ${field('inInclude','Anything else you want in it? (optional)','Example: A thunderstorm, a pizza party, and Biscuit saves the day.',s.include,'area')}
+  ${stylePicker()}
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn" onclick="keep3();go('story2')">Back</button><button class="btn main" onclick="startStory()">✏️ Start writing my book</button></div></div>`; }
+function toggleMood(m,el){ const a=S.story.moods; const i=a.indexOf(m); if(i>=0) a.splice(i,1); else { if(a.length>=2) a.shift(); a.push(m); }
+  el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',a.includes(c.textContent))); }
+function keep3(){ Object.assign(S.story,{problem:$('inProblem').value.trim(),cause:$('inCause').value.trim(),lesson:$('inLesson').value.trim(),include:$('inInclude').value.trim()}); }
+
+function stylePicker(){ return `<h3>Pictures for your book</h3>
+  <p class="lead">Pick a picture style. Your book works great with words only, and at the end the tool writes picture ideas you can bring to another AI if you want pictures.</p>
+  <div class="styles">${STYLES.map(([k,n,d])=>`<button class="style${S.style===k?' on':''}" onclick="S.style='${k}';this.parentNode.querySelectorAll('.style').forEach(b=>b.classList.remove('on'));this.classList.add('on');drawSteps()">
+    ${k==='none'?'<div class="ph" style="font-size:30px">📄</div>':`<img src="style-${k}.jpg" alt="${n} example" onerror="this.outerHTML='<div class=&quot;ph&quot;>${n} example</div>'">`}<b>${n}</b>${d}</button>`).join('')}</div>`; }
+
+/* ----- learning setup ----- */
+function vLearn1(){ return `<div class="card"><h2>Step 1: Pick your topic</h2>
+  <p class="lead">What have you always wanted to know more about? Everyday things make great mini books.</p>
+  ${field('inAuthor','Your name (it goes on the cover)','',S.author,'short')}
+  ${field('inTopic','Your topic','Example: the story of the sneaker. Or tap an idea below.',S.topic)}
+  ${chipRow(ADULT_TOPICS,'inTopic')}
+  ${field('inInclude','Anything you especially want covered? (optional)','Example: how running shoes changed in the 1970s.',S.include,'area')}
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn" onclick="backToStart()">Back</button><button class="btn main" onclick="saveLearn1()">Next: Your page budget →</button></div></div>`; }
+function saveLearn1(){ S.author=$('inAuthor').value.trim(); S.topic=$('inTopic').value.trim(); S.include=$('inInclude').value.trim();
+  if(!S.author||!S.topic){ $('err').textContent='Please add your name and a topic.'; return; } go('learn2'); }
+
+function vLearn2(){ return `<div class="card"><h2>Step 2: Spend your 12 pages</h2>
+  <p class="lead">Your book has <b>12 pages</b>, one chapter per page. Decide how many go to each part. Want more history and less tech? It's your book.</p>
+  <div class="chips">${Object.keys(PRESETS).map(p=>`<button class="chip" onclick="S.budget=PRESETS['${p}'].slice();render()">${p}</button>`).join('')}<button class="chip" onclick="S.budget=[0,0,0,0,0,0,0,0];render()">Clear</button></div>
+  <div class="meter"><span id="mUsed">0 of 12 pages used</span><span class="bar"><i id="mBar"></i></span><span id="mLeft"></span></div>
+  <div class="budget">${CATS.map(([c,d],i)=>`<div class="bud"><div class="nm"><b>${c}</b><small>${d}</small></div>
+    <button onclick="bud(${i},-1)" aria-label="Fewer ${c} pages">−</button><span class="n" id="bn${i}">${S.budget[i]}</span><button onclick="bud(${i},1)" aria-label="More ${c} pages">+</button></div>`).join('')}</div>
+  ${stylePicker()}
+  <div class="err" id="err"></div>
+  <div class="row"><button class="btn" onclick="go('learn1')">Back</button><button class="btn main" id="tocBtn" onclick="makeToc()">Next: Suggest my contents →</button></div></div>`; }
+function bud(i,d){ const used=S.budget.reduce((a,b)=>a+b,0); if(d>0&&used>=12){ toast('All 12 pages are used. Take one from another part first.'); return; }
+  S.budget[i]=Math.max(0,S.budget[i]+d); $('bn'+i).textContent=S.budget[i]; updMeter(); }
+function updMeter(){ const used=S.budget.reduce((a,b)=>a+b,0); $('mUsed').textContent=used+' of 12 pages used'; $('mBar').style.width=(used/12*100)+'%';
+  $('mLeft').textContent=used===12?'✓ Ready':(12-used)+' left'; }
+
+async function makeToc(){
+  const used=S.budget.reduce((a,b)=>a+b,0);
+  if(used!==12){ $('err').textContent='Use exactly 12 pages before moving on ('+used+' used).'; return; }
+  S.toc=[]; go('toc'); S.busy=true; render();
+  try{
+    const d=await api({action:'toc',topic:S.topic,include:S.include,budget:CATS.map((c,i)=>({cat:c[0],n:S.budget[i]}))});
+    S.toc=d.chapters||[]; S.bookTitle=d.bookTitle||S.topic; S.subtitle=d.subtitle||'';
+  }catch(e){ S.tocErr=e.gate?'':e.message; }
+  S.busy=false; render();
+}
+function vToc(){
+  if(S.busy) return `<div class="card"><h2>Step 3: Your suggested contents</h2>${loading('learn')}</div>`;
+  if(!S.toc.length) return `<div class="card"><h2>Step 3: Your suggested contents</h2><p class="err">${esc(S.tocErr||'Something went wrong.')}</p><div class="row"><button class="btn" onclick="go('learn2')">Back</button><button class="btn main" onclick="makeToc()">Try again</button></div></div>`;
+  return `<div class="card"><h2>Step 3: Your suggested contents</h2>
+  <p class="lead">Here's your <b>table of contents</b> (the list of chapters). Change any title, or tap <b>Swap</b> for a new idea.</p>
+  <div class="two">${field('inBT','Book title','',S.bookTitle)}${field('inST','Subtitle','',S.subtitle)}</div>
+  <div class="toc"><ol>${S.toc.map((c,i)=>`<li><span class="cat">${esc(c.cat)}</span><b>Page ${i+1}</b>
+    <input id="tc${i}" value="${esc(c.title)}" maxlength="90"><div class="about">${esc(c.about)}</div>
+    <button class="btn small" id="sw${i}" onclick="swap(${i})">🔄 Swap</button></li>`).join('')}</ol></div>
+  <div class="row"><button class="btn" onclick="keepToc();go('learn2')">Back</button><button class="btn main" onclick="keepToc();startLearn()">✏️ Write my book</button></div></div>`;
+}
+function keepToc(){ if(!$('inBT')) return; S.bookTitle=$('inBT').value.trim()||S.bookTitle; S.subtitle=$('inST').value.trim(); S.toc.forEach((c,i)=>{ const v=$('tc'+i).value.trim(); if(v) c.title=v; }); }
+async function swap(i){ keepToc(); const b=$('sw'+i); b.disabled=true; b.textContent='Thinking...';
+  try{ const d=await api({action:'swap',topic:S.topic,cat:S.toc[i].cat,current:S.toc[i].title,chapters:S.toc}); if(d.title){ S.toc[i].title=d.title; S.toc[i].about=d.about||''; } }
+  catch(e){ if(!e.gate) toast(e.message); }
+  render(); }
+
+/* ---------- writing ---------- */
+function startStory(){ keep3();
+  if(!S.story.problem){ $('err').textContent='Please describe the problem in your story.'; return; }
+  if(!S.story.moods.length) S.story.moods=['Funny'];
+  S.pages=[]; S.choices=[]; S.part=0; S.pause=null; S.lesson=''; S.bookTitle=''; go('write'); writeStoryPart(); }
+async function writeStoryPart(){
+  S.busy=true; S.writeErr=''; render(); scrollBottom();
+  try{
+    const d=await api({action:'story',part:S.part,story:S.story,pages:S.pages,choices:S.choices});
+    if(d.bookTitle&&!S.bookTitle) S.bookTitle=d.bookTitle;
+    d.pages.forEach(p=>{ p.isNew=true; S.pages.push(p); });
+    S.pause=d.pause; if(d.lesson) S.lesson=d.lesson;
+  }catch(e){ S.writeErr=e.gate?'':e.message; }
+  S.busy=false; render(); scrollToNew();
+  S.pages.forEach(p=>delete p.isNew);
+}
+function choose(i){ const opts=S.pause.options; let c; if(i===3){ c=$('ownIdea').value.trim(); if(!c){ toast('Type your idea first.'); return; } } else c=opts[i];
+  S.choices.push(c); S.pause=null; S.part++; writeStoryPart(); }
+
+function startLearn(){ S.pages=[]; go('write'); writeLearn(); }
+async function writeLearn(){
+  S.busy=true; S.writeErr=''; render(); scrollBottom();
+  try{
+    while(S.pages.length<12){
+      const d=await api({action:'learn',topic:S.topic,include:S.include,bookTitle:S.bookTitle,chapters:S.toc,from:S.pages.length,done:S.pages.map(p=>p.recap)});
+      d.pages.forEach(p=>{ p.isNew=true; S.pages.push(p); });
+      if(S.step!=='write') return;
+      render(); scrollToNew(); S.pages.forEach(p=>delete p.isNew);
+    }
+  }catch(e){ S.writeErr=e.gate?'':e.message; }
+  S.busy=false; if(S.step==='write') render();
+}
+function pageHTML(p,i){
+  const label=S.mode==='learn'&&S.toc[i]?`Page ${i+1} · ${esc(S.toc[i].cat)}`:`Page ${i+1}`;
+  return `<div class="page${p.isNew?' new':''}" id="pg${i}"><div class="pn">${label}</div><h4>${esc(p.title)}</h4>${paras(p.text)}${p.didYouKnow?`<div class="dyk">💡 <b>Did you know?</b> ${rich(p.didYouKnow)}</div>`:''}`;
+}
+function vWrite(){
+  let h=`<div class="card"><h2>${esc(S.bookTitle||'Your book')}</h2><p class="lead">${S.mode==='story'?'Watch your story appear. At the big moments, Mr. Paul will stop and ask what happens next.':'Your chapters are being written, three at a time.'}</p>`;
+  S.pages.forEach((p,i)=>{ if(S.mode==='story'&&i%3===0) h+=`<div class="stage">${STAGES[i/3]}</div>`; h+=pageHTML(p,i)+`<div class="tools"><button class="btn small" onclick="listenPage(${i})">🔊 Hear it</button></div></div>`; });
+  if(S.busy) h+=loading(S.mode);
+  if(S.writeErr) h+=`<p class="err">${esc(S.writeErr)}</p><div class="row"><button class="btn main" onclick="${S.mode==='story'?'writeStoryPart()':'writeLearn()'}">Try again</button></div>`;
+  if(!S.busy&&S.pause) h+=`<div class="pause" id="pauseBox"><div class="who"><div class="face">👨‍🏫</div><div>
+     <div class="stage" style="margin:0">Pause! Story term: ${esc(S.pause.term)}</div>
+     <h3>${esc(S.pause.ask)}</h3><p style="margin:0 0 8px">${rich(S.pause.explain.replace(new RegExp(S.pause.term,'i'),m=>'**'+m+'**'))}</p></div></div>
+     ${S.pause.options.map((o,k)=>`<button class="opt" onclick="choose(${k})"><b>${'ABC'[k]}</b>${esc(o)}</button>`).join('')}
+     <div class="field" style="margin-bottom:0"><label for="ownIdea">Or use your own idea</label><div class="row" style="margin-top:4px"><input id="ownIdea" style="flex:1;padding:10px 12px;border:2px solid #D9CDB6;border-radius:12px" maxlength="200"><button class="btn main" onclick="choose(3)">Use my idea</button></div></div></div>`;
+  const doneWriting=!S.busy&&!S.pause&&S.pages.length===12;
+  if(doneWriting) h+=`<div class="pause" style="background:var(--mint);border-color:#BFE3D6"><h3>🎉 The End! Your first draft is done.</h3><p style="margin:4px 0 0">Next you can tweak any page until it sounds just right.</p>
+     <div class="row"><button class="btn main" onclick="go('review')">Next: Tweak my pages →</button></div></div>`;
+  return h+'</div>';
+}
+function scrollBottom(){ setTimeout(()=>{ const l=document.querySelector('.loading'); if(l) l.scrollIntoView({behavior:'smooth',block:'center'}); },60); }
+function scrollToNew(){ setTimeout(()=>{ const n=document.querySelector('.page.new')||$('pauseBox'); if(n) n.scrollIntoView({behavior:'smooth',block:'start'}); },80); }
+
+/* ---------- review & tweak ---------- */
+const QUICK={story:['Make it funnier','Add more dialogue','Use simpler words','Make it more exciting','Add more detail'],learn:['Make it simpler','Add a fun example','More detail on this','Make it shorter','Friendlier tone']};
+function vReview(){
+  let h=`<div class="card"><h2>Tweak your pages</h2><p class="lead">Read through your book. Ask Mr. Paul to change a page, or edit the words yourself. When you're happy, move on.</p>
+  <div class="two">${field('inBT','Book title','',S.bookTitle)}${S.mode==='learn'?field('inST','Subtitle','',S.subtitle):'<div></div>'}</div>`;
+  S.pages.forEach((p,i)=>{
+    h+=pageHTML(p,i)+`<div class="tools"><button class="btn small" onclick="listenPage(${i})">🔊 Hear it</button><button class="btn small" onclick="S.tweakOpen=${i};S.editOpen=-1;keepTitles();render();focusPg(${i})">✨ Tweak this page</button><button class="btn small" onclick="S.editOpen=${i};S.tweakOpen=-1;keepTitles();render();focusPg(${i})">✏️ Edit the words myself</button></div>`;
+    if(S.tweakOpen===i) h+=`<div class="tweak"><b>What should change?</b><div class="chips">${QUICK[S.mode].map(q=>`<button class="chip" onclick="$('tw${i}').value=this.textContent">${q}</button>`).join('')}</div>
+      <div class="row" style="margin-top:6px"><input id="tw${i}" style="flex:1" maxlength="300"><button class="btn main small" id="twb${i}" onclick="doTweak(${i})">Rewrite it</button><button class="btn small" onclick="S.tweakOpen=-1;render()">Close</button></div></div>`;
+    if(S.editOpen===i) h+=`<div class="tweak"><b>Page title</b><input id="et${i}" value="${esc(p.title)}" maxlength="90"><b style="display:block;margin-top:8px">Page words</b><div class="ex">Tip: put **stars** around a word to make it bold.</div><textarea id="ew${i}">${esc(p.text)}</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn main small" onclick="saveEdit(${i})">Save my changes</button><button class="btn small" onclick="S.editOpen=-1;render()">Close</button></div></div>`;
+    h+='</div>';
+  });
+  h+=`<div class="row"><button class="btn" onclick="keepTitles();go('write')">Back</button><button class="btn main" onclick="keepTitles();go(S.style==='none'?'finish':'pictures')">${S.style==='none'?'Next: Download my book →':'Next: Pictures →'}</button></div></div>`;
+  return h;
+}
+function keepTitles(){ if($('inBT')) S.bookTitle=$('inBT').value.trim()||S.bookTitle; if($('inST')) S.subtitle=$('inST').value.trim(); }
+function focusPg(i){ setTimeout(()=>{ const e=$('pg'+i); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
+function saveEdit(i){ S.pages[i].title=$('et'+i).value.trim()||S.pages[i].title; S.pages[i].text=$('ew'+i).value.trim()||S.pages[i].text; S.editOpen=-1; render(); focusPg(i); toast('Saved!'); }
+async function doTweak(i){
+  const ask=$('tw'+i).value.trim(); if(!ask){ toast('Tell Mr. Paul what to change.'); return; }
+  const b=$('twb'+i); b.disabled=true; b.textContent='Rewriting...';
+  try{ const d=await api({action:'tweak',kind:S.mode,index:i,ask,page:S.pages[i],story:S.story,pages:S.pages,topic:S.topic});
+    if(d.text){ S.pages[i].title=d.title||S.pages[i].title; S.pages[i].text=d.text; S.pages[i].isNew=true; }
+    S.tweakOpen=-1; render(); focusPg(i); delete S.pages[i].isNew; toast('Page '+(i+1)+' rewritten!');
+  }catch(e){ if(!e.gate) toast(e.message); b.disabled=false; b.textContent='Rewrite it'; }
+}
+
+/* ---------- pictures (optional, made in another AI) ---------- */
+function vPictures(){
+  const st=STYLES.find(s=>s[0]===S.style);
+  let h=`<div class="card"><h2>Pictures (optional)</h2>
+  <p class="lead">Your book is already complete with words. If you'd like pictures, the tool writes a <b>picture prompt</b> (instructions an AI image maker understands) for each page in your <b>${esc(st[1])}</b> style.</p>
+  <div class="howto"><b>How to add pictures</b>${S.mode==='story'?' <span class="ex">(younger authors: ask a parent to help)</span>':''}<ol>
+    <li>Tap <b>Copy</b> next to a picture prompt.</li>
+    <li>Open ChatGPT, Gemini or another AI image maker in a new tab, paste the prompt, and send it.</li>
+    <li>Save the picture it makes to your device.</li>
+    <li>Come back here and tap that page's <b>Upload</b> button.</li>
+    <li>Each picture lands on its own page when you download your book.</li></ol></div>
+  <h3>How many pictures?</h3>
+  <div class="chips"><button class="chip${S.imgMode==='cover'?' on':''}" onclick="S.imgMode='cover';render()">Cover only (easiest)</button><button class="chip${S.imgMode==='all'?' on':''}" onclick="S.imgMode='all';render()">Cover + every page</button></div>`;
+  if(!S.prompts){
+    h+=S.busy?loading(S.mode):`<div class="row"><button class="btn main" onclick="makePrompts()">🎨 Write my picture prompts</button></div>`;
+    if(S.promptErr) h+=`<p class="err">${esc(S.promptErr)}</p>`;
+  } else {
+    h+=slot('cover','Cover picture',S.prompts.cover);
+    if(S.imgMode==='all') S.pages.forEach((p,i)=>{ h+=slot('p'+i,`Page ${i+1} picture · ${esc(p.title)}`,S.prompts.pages[i]||''); });
+  }
+  h+=`<div class="row"><button class="btn" onclick="go('review')">Back</button><button class="btn main" onclick="go('finish')">Next: Download my book →</button></div>
+  <p class="note">Skipping pictures is fine. Your book downloads with or without them. Pictures stay on this device only and aren't saved after you leave the page.</p></div>`;
+  return h;
+}
+function slot(key,label,prompt){ const img=S.images[key];
+  return `<div class="slot"><div class="pv">${img?`<img src="${img.src}" alt="${esc(label)}">`:'No picture yet'}</div><div><h4>${label}</h4>
+    <div class="pr" id="pr_${key}">${esc(prompt)}</div>
+    <div class="row" style="margin-top:6px"><button class="btn small" onclick="copyText($('pr_${key}').textContent,'Prompt copied!')">📋 Copy</button>
+    <label class="btn small main" style="display:inline-block">⬆️ Upload ${esc(label.split(' · ')[0])}<input type="file" accept="image/*" style="display:none" onchange="upload('${key}',this)"></label>
+    ${img?`<button class="btn small" onclick="delete S.images['${key}'];render()">Remove</button>`:''}</div></div></div>`; }
+async function makePrompts(){ S.busy=true; S.promptErr=''; render();
+  try{ S.prompts=await api({action:'prompts',kind:S.mode,style:S.style,bookTitle:S.bookTitle,story:S.story,topic:S.topic,pages:S.pages}); }
+  catch(e){ S.promptErr=e.gate?'':e.message; }
+  S.busy=false; render(); }
+function upload(key,input){ const f=input.files&&input.files[0]; if(!f) return;
+  const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{
+    const max=1400, sc=Math.min(1,max/Math.max(im.width,im.height)), c=document.createElement('canvas');
+    c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    S.images[key]={src:c.toDataURL('image/jpeg',0.86),w:c.width,h:c.height}; render(); toast('Picture added!'); };
+    im.onerror=()=>toast('That file could not be opened as a picture.'); im.src=fr.result; }; fr.readAsDataURL(f); }
+
+/* ---------- finish ---------- */
+function vFinish(){
+  const pics=Object.keys(S.images).length;
+  return `<div class="card"><h2>🎉 Your book is ready, ${esc(S.author)}!</h2>
+  <p class="lead"><b>${esc(S.bookTitle)}</b>${S.subtitle?': '+esc(S.subtitle):''}<br>12 pages${pics?` · ${pics} picture${pics>1?'s':''}`:''} · written by ${esc(S.author)}</p>
+  <div class="row"><button class="btn main" onclick="makePDF()">⬇️ Download my book (PDF)</button><button class="btn" onclick="copyBook()">📋 Copy my book for another AI</button>
+    <button class="btn" onclick="go('review')">Back to tweaking</button><button class="btn dark" onclick="backToStart()">Make another book</button></div>
+  <p class="note">The PDF prints nicely on regular paper. "Copy my book for another AI" lets you paste it into ChatGPT, Gemini or another AI for another look.</p></div>
+  ${S.mode==='learn'?`<div class="card"><h3 style="margin-top:0">❓ Ask Mr. Paul</h3><p class="lead">Still curious? Ask a follow-up question about ${esc(S.topic)}.</p>
+    <div class="row" style="margin-top:4px"><input id="askQ" style="flex:1;padding:11px 13px;border:2px solid #D9CDB6;border-radius:12px" maxlength="400"><button class="btn main" id="askB" onclick="askPaul()">Ask</button></div><div id="askA"></div></div>`:''}`;
+}
+async function askPaul(){ const q=$('askQ').value.trim(); if(!q){ toast('Type your question first.'); return; }
+  const b=$('askB'); b.disabled=true; $('askA').innerHTML=loading('learn');
+  try{ const d=await api({action:'ask',question:q,topic:S.topic,bookTitle:S.bookTitle});
+    $('askA').innerHTML=`<div class="ans"><b>${esc(q)}</b>${paras(d.answer)}<div class="tools" style="display:flex;gap:8px"><button class="btn small" onclick="listen(plain(${JSON.stringify(d.answer).replace(/"/g,'&quot;')}))">🔊 Hear it</button></div></div>`; }
+  catch(e){ $('askA').innerHTML=e.gate?'':`<p class="err">${esc(e.message)}</p>`; }
+  b.disabled=false; }
+
+function bookText(){
+  let t=`${S.bookTitle}${S.subtitle?': '+S.subtitle:''}\nBy ${S.author}\n\n`;
+  S.pages.forEach((p,i)=>{ t+=`Page ${i+1}: ${p.title}\n${plain(p.text)}\n${p.didYouKnow?'Did you know? '+plain(p.didYouKnow)+'\n':''}\n`; });
+  return t;
+}
+function copyBook(){ copyText((S.mode==='story'?'Here is a 12-page story book I made. Please read it and suggest ways to make it even better (characters, plot, words), page by page.\n\n':'Here is a 12-page mini book I made. Please review it for accuracy, point out anything that should be double-checked, and suggest what else I could learn about this topic.\n\n')+bookText(),'Book copied! Paste it into another AI.'); }
+function copyText(t,msg){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg)).catch(()=>{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast(msg); }catch(e){ toast('Copy did not work in this browser.'); } a.remove(); }); }
+
+/* ---------- PDF ---------- */
+function pdfSafe(s){ return String(s||'').replace(/[\u2018\u2019\u02BC]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,' - ').replace(/\u2026/g,'...').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g,''); }
+function makePDF(){
+  if(!window.jspdf){ toast('The PDF maker is still loading. Try again in a moment.'); return; }
+  const {jsPDF}=window.jspdf, doc=new jsPDF({unit:'pt',format:'letter'}), PW=612, PH=792, M=60, W=PW-2*M;
+  const TEAL=[15,76,92], CORAL=[227,100,20], INK=[29,43,54], SUN=[255,231,168];
+  const ctx={y:M};
+  const body=S.mode==='story'?16:15, lead=body*1.5;
+  function tokens(text){ const out=[]; pdfSafe(text).split(/(\*\*[^*]+\*\*)/).forEach(seg=>{ const b=/^\*\*[^*]+\*\*$/.test(seg); const t=b?seg.slice(2,-2):seg; t.split(/(\s+)/).forEach(w=>{ if(w) out.push({t:/^\s+$/.test(w)?' ':w,b,sp:/^\s+$/.test(w)}); }); }); return out; }
+  function lines(text,size,font,maxW){ const L=[]; let cur=[],w=0;
+    tokens(text).forEach(k=>{ doc.setFont(font,k.b?'bold':'normal'); doc.setFontSize(size); const kw=doc.getTextWidth(k.t);
+      if(k.sp){ if(cur.length){ cur.push(k); w+=kw; } return; }
+      if(w+kw>maxW&&cur.length){ while(cur.length&&cur[cur.length-1].sp) cur.pop(); L.push(cur); cur=[]; w=0; }
+      cur.push(k); w+=kw; });
+    while(cur.length&&cur[cur.length-1].sp) cur.pop(); if(cur.length) L.push(cur); return L; }
+  function drawLine(line,x,y,size,font){ let cx=x; line.forEach(k=>{ doc.setFont(font,k.b?'bold':'normal'); doc.setFontSize(size); doc.text(k.t,cx,y); cx+=doc.getTextWidth(k.t); }); }
+  function lineW(line,size,font){ let w=0; line.forEach(k=>{ doc.setFont(font,k.b?'bold':'normal'); doc.setFontSize(size); w+=doc.getTextWidth(k.t); }); return w; }
+  function newPage(){ doc.addPage(); ctx.y=M; }
+  function para(text,size,font,color,gap){ doc.setTextColor(...(color||INK)); const lh=size*1.5;
+    String(text||'').split(/\n\s*\n/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean).forEach(p=>{
+      lines(p,size,font,W).forEach(l=>{ if(ctx.y+lh>PH-M-10) newPage(); drawLine(l,M,ctx.y+size,size,font); ctx.y+=lh; }); ctx.y+=gap==null?size*0.6:gap; }); }
+  function centered(text,size,font,color,y,style){ doc.setFont(font,style||'bold'); doc.setFontSize(size); doc.setTextColor(...color);
+    const ls=doc.splitTextToSize(pdfSafe(text),W); ls.forEach((l,i)=>doc.text(l,PW/2,y+i*size*1.2,{align:'center'})); return y+ls.length*size*1.2; }
+  function image(img,maxH,y){ const sc=Math.min(W/img.w,maxH/img.h), w=img.w*sc, h=img.h*sc; doc.addImage(img.src,'JPEG',(PW-w)/2,y,w,h); return y+h; }
+
+  // cover
+  doc.setFillColor(255,248,236); doc.rect(0,0,PW,PH,'F');
+  doc.setFillColor(...TEAL); doc.rect(0,0,PW,24,'F'); doc.rect(0,PH-24,PW,24,'F');
+  let y=centered(S.bookTitle||'My Mini Book',34,'helvetica',TEAL,120);
+  if(S.subtitle) y=centered(S.subtitle,17,'helvetica',INK,y+6,'normal');
+  if(S.images.cover){ y=image(S.images.cover,330,y+26); } else { doc.setFillColor(...SUN); doc.circle(PW/2,y+150,90,'F'); doc.setFontSize(60); doc.setTextColor(...CORAL); doc.setFont('helvetica','bold'); doc.text(S.mode==='story'?'*':'?',PW/2,y+170,{align:'center'}); y+=260; }
+  centered('Written by '+S.author,22,'helvetica',CORAL,Math.max(y+50,600));
+  centered('A Learn...Wow! My Mini Book  -  '+new Date().getFullYear(),12,'helvetica',INK,PH-50,'normal');
+
+  // contents (learning book) - filled in after pages are placed
+  let tocPage=0; const starts=[];
+  if(S.mode==='learn'){ newPage(); tocPage=doc.getNumberOfPages(); }
+
+  // pages
+  S.pages.forEach((p,i)=>{
+    newPage(); starts.push(doc.getNumberOfPages());
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...CORAL);
+    doc.text(pdfSafe(S.mode==='learn'&&S.toc[i]?`CHAPTER ${i+1}  -  ${S.toc[i].cat.toUpperCase()}`:`PAGE ${i+1}`),M,ctx.y); ctx.y+=14;
+    const img=S.images['p'+i]; if(img) ctx.y=image(img,S.mode==='story'?300:230,ctx.y+4)+16;
+    doc.setFont('helvetica','bold'); doc.setFontSize(22); doc.setTextColor(...TEAL);
+    doc.splitTextToSize(pdfSafe(p.title),W).forEach(l=>{ doc.text(l,M,ctx.y+20); ctx.y+=27; }); ctx.y+=8;
+    para(p.text,body,'times',INK);
+    if(p.didYouKnow){ const L=lines('Did you know? '+p.didYouKnow,13,'helvetica',W-24), h=L.length*19+18;
+      if(ctx.y+h>PH-M) newPage(); doc.setFillColor(...SUN); doc.roundedRect(M,ctx.y,W,h,8,8,'F'); doc.setTextColor(...INK);
+      L.forEach((l,k)=>drawLine(l,M+12,ctx.y+22+k*19,13,'helvetica')); ctx.y+=h; }
+  });
+
+  // back pages
+  newPage();
+  if(S.mode==='story'){
+    doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.setTextColor(...TEAL); doc.text('My Story Choices',M,ctx.y+20); ctx.y+=44;
+    const s=S.story, rows=[['Main character',s.hero],['Other characters',s.others],['Setting',[s.place,s.season,s.era].filter(Boolean).join(', ')],['The problem',s.problem],['Cause and effect',s.cause],['Mood',(s.moods||[]).join(' + ')],
+      ['My rising action choice',S.choices[0]],['My plot twist choice',S.choices[1]],['My climax choice',S.choices[2]],['The lesson',s.lesson||S.lesson]];
+    rows.filter(r=>r[1]).forEach(([k,v])=>para(`**${k}:** ${v}`,14,'helvetica',INK,6));
+    ctx.y+=10; doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(...TEAL); if(ctx.y+60>PH-M) newPage(); doc.text('The Parts of My Story',M,ctx.y+18); ctx.y+=34;
+    [['Exposition','the beginning, where we meet the characters and setting (pages 1-3)'],['Rising action','things get harder and the excitement builds (pages 4-6)'],['Plot twist','the surprise that changes everything (pages 7-9)'],['Climax','the biggest moment of the story (pages 10-11)'],['Resolution','how the problem gets solved and the story ends (page 12)']]
+      .forEach(([k,v])=>para(`**${k}:** ${v}`,13,'helvetica',INK,4));
+    ctx.y+=10; para(`${S.author} designed this story by choosing the characters, setting, problem, mood and what happened at each big moment. An AI writing partner helped put it into words.`,12,'helvetica',[85,99,110]);
+  } else {
+    doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.setTextColor(...TEAL); doc.text('Words to Know',M,ctx.y+20); ctx.y+=44;
+    const seen={}; S.pages.forEach(p=>(p.words||[]).forEach(w=>{ const k=w.term.toLowerCase(); if(!seen[k]){ seen[k]=1; para(`**${w.term}:** ${w.meaning}`,14,'helvetica',INK,6); } }));
+    ctx.y+=14; if(ctx.y+80>PH-M) newPage();
+    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(...TEAL); doc.text('A Note About This Book',M,ctx.y+18); ctx.y+=32;
+    para(`${S.author} planned this book by choosing the topic and how many pages went to each part. It was written with help from AI. It's a high-level overview, so double-check any important details with other sources before relying on them.`,12,'helvetica',[85,99,110]);
+    // contents page
+    doc.setPage(tocPage); doc.setFont('helvetica','bold'); doc.setFontSize(28); doc.setTextColor(...TEAL); doc.text('Contents',M,M+20);
+    let ty=M+60; S.pages.forEach((p,i)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...CORAL); doc.text(pdfSafe((S.toc[i]?S.toc[i].cat:'').toUpperCase()),M,ty);
+      doc.setFont('times','normal'); doc.setFontSize(15); doc.setTextColor(...INK); const t=doc.splitTextToSize(pdfSafe(`${i+1}.  ${p.title}`),W-50)[0]; doc.text(t,M,ty+17);
+      doc.text(String(starts[i]),PW-M,ty+17,{align:'right'}); ty+=46; });
+  }
+  // page numbers (not on the cover)
+  const n=doc.getNumberOfPages(); for(let i=2;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(140,140,140); doc.text(String(i),PW/2,PH-30,{align:'center'}); doc.text(pdfSafe(S.bookTitle),M,PH-30); }
+  const fname=(S.bookTitle||'my-mini-book').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'my-mini-book';
+  doc.save(fname+'.pdf'); toast('Your book is downloading!');
+}
+
+/* ---------- read aloud (Stop, Pause, Restart) ---------- */
+const rd={text:'',paused:false};
+function listenPage(i){ const p=S.pages[i]; listen(plain(p.title)+'. '+plain(p.text)+(p.didYouKnow?' Did you know? '+plain(p.didYouKnow):'')); }
+function listen(text){ if(!('speechSynthesis' in window)){ toast('Listening isn\'t supported in this browser.'); return; }
+  speechSynthesis.cancel(); rd.text=text; rd.paused=false; $('pauseBtn').textContent='Pause';
+  const chunks=(text.match(/[^.!?]+[.!?]*\s*/g)||[text]);
+  chunks.forEach((c,k)=>{ const u=new SpeechSynthesisUtterance(c); u.rate=0.95; if(k===chunks.length-1) u.onend=()=>{ if(!speechSynthesis.speaking) $('readbar').classList.remove('on'); }; speechSynthesis.speak(u); });
+  $('readLabel').textContent='Reading...'; $('readbar').classList.add('on'); }
+function pauseRead(){ if(!rd.paused){ speechSynthesis.pause(); rd.paused=true; $('pauseBtn').textContent='Resume'; $('readLabel').textContent='Paused'; } else { speechSynthesis.resume(); rd.paused=false; $('pauseBtn').textContent='Pause'; $('readLabel').textContent='Reading...'; } }
+function stopRead(){ if('speechSynthesis' in window) speechSynthesis.cancel(); rd.paused=false; $('readbar').classList.remove('on'); }
+function restartRead(){ if(rd.text) listen(rd.text); }
+
+/* ---------- Mr. Paul hints ---------- */
+const HINTS={
+  start:'<p>Welcome! Pick <b>Story Book</b> if you\'re 10 to 15 and want to create your own adventure. Pick <b>Learning Book</b> if you\'re 16 or older and want a mini book about something you\'re curious about.</p><p>Either way, <b>you</b> make the choices and you get a PDF with your name on the cover.</p>',
+  story1:'<p>Your idea can be tiny! "Johnny didn\'t like recess today" is a great start. Real life makes some of the best stories.</p><p>No title yet? Leave it blank and I\'ll suggest one. You can change it later.</p>',
+  story2:'<p>Give your main character one thing they love and one thing that\'s hard for them. That makes readers care.</p><p>The <b>setting</b> matters too: a snowy day feels very different from a summer afternoon.</p>',
+  story3:'<p>The <b>problem</b> is the engine of your story. Without a problem, nothing happens!</p><p><b>Cause and effect</b> tip: think "because of this... that happened."</p><p>Mixing two moods, like Funny + Mysterious, makes a story more interesting.</p>',
+  learn1:'<p>Everyday things make the best mini books. The sneaker, lipstick and the GPS all have amazing stories behind them.</p><p>If there\'s one thing you especially want covered, add it in the last box.</p>',
+  learn2:'<p>Think of it as spending 12 pages. Love history? Give it 4 or 5. More into how things work? Move pages to <b>Technology</b> and <b>How It Works</b>.</p><p>The presets are a quick start. Tap + and − to fine-tune.</p>',
+  toc:'<p>This is your <b>table of contents</b>. Click any title to change it, or tap <b>Swap</b> for a fresh idea in the same category.</p><p>You can also rename your book here.</p>',
+  write:'<p>Watch your book being written! In a Story Book, I pause three times and you decide what happens next: the <b>rising action</b>, the <b>plot twist</b> and the <b>climax</b>.</p><p>Don\'t love the choices? Type your own idea.</p>',
+  review:'<p><b>Tweak this page</b> asks me to rewrite a page your way, like "make it funnier."</p><p><b>Edit the words myself</b> lets you type changes directly. Real authors rewrite a lot!</p>',
+  pictures:'<p>Pictures are a bonus. <b>Cover only</b> is quick and easy. <b>Every page</b> takes longer but makes a real picture book.</p><p>Copy a prompt, make the picture in another AI, save it, then upload it here.</p>',
+  finish:'<p>Tap <b>Download</b> to get your PDF. Print it, share it, or keep it.</p><p>Want another opinion? <b>Copy my book for another AI</b> and paste it into ChatGPT or Gemini.</p>'
+};
+function setHints(){ $('hintBody').innerHTML=HINTS[S.step]||HINTS.start; }
+function toggleHints(on){ $('hints').classList.toggle('on',on); }
+
+/* ---------- controls ---------- */
+function backToStart(){ stopRead(); clearInterval(rot); S=freshState(); render(); window.scrollTo({top:0}); }
+function zoom(d){ const z=d===0?1:Math.max(.85,Math.min(1.3,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1)+d*.1)); document.documentElement.style.setProperty('--z',z); }
+render();
+</script>
+</body>
+</html>
