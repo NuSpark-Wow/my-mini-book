@@ -91,10 +91,12 @@ async function callClaudeOnce(system, prompt, maxTokens, model) {
 
 async function callClaude(system, prompt, maxTokens, model) {
   let last, p = prompt;
-  for (let i = 0; i < 2; i++) {
-    try { return await callClaudeOnce(system, p, Math.round(maxTokens * (1 + i * 0.5)), model); }
+  for (let i = 0; i < 3; i++) {
+    try { return await callClaudeOnce(system, p, Math.round(maxTokens * (1 + Math.min(i, 1) * 0.5)), model); }
     catch (e) {
       last = e; console.error('Attempt ' + (i + 1) + ' failed:', e.message);
+      // If the main writing model is refused (not available on this account), switch to the fast model and try again.
+      if (!e.retry && model !== QUICK_MODEL()) { console.error('Switching to', QUICK_MODEL()); model = QUICK_MODEL(); continue; }
       if (!e.retry) break;
       if (e.badJSON) p = prompt + '\n\nIMPORTANT: Reply with ONLY the JSON object, starting with { and ending with }.';
       await sleep(700 * (i + 1));
