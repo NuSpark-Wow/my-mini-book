@@ -244,6 +244,7 @@ button{cursor:pointer}
 #hints.on{transform:none}
 #hints .face{font-size:54px;line-height:1}
 #hints h3{font-size:24px;margin:6px 0}
+body.inframe #toast,body.inframe #hints{position:absolute}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:80;display:none}
 .foot{text-align:center;color:var(--muted);font-size:14px;margin:24px 0 8px}
 @media (max-width:760px){
@@ -368,7 +369,7 @@ function drawSteps(){
   const i=flow.findIndex(f=>f[0]===S.step);
   $('steps').innerHTML=flow.map((f,k)=>`<span class="${k===i?'on':k<i?'done':''}">${k+1}. ${f[1]}</span>`).join('');
 }
-function go(step){ hideBubble(); S.step=step; S.panel=null; render(); window.scrollTo({top:0,behavior:'smooth'}); try{ parent.postMessage({type:'lw-scroll-top'},'*'); }catch(e){} }
+function go(step){ hideBubble(); S.step=step; S.panel=null; render(); window.scrollTo({top:0,behavior:'smooth'}); frameTop(); }
 
 /* ---------- api ---------- */
 async function api(payload){
@@ -389,7 +390,7 @@ async function api(payload){
 let rot=null;
 function loading(kind,text){ const L=LOADS[kind]; let i=0; clearInterval(rot); rot=setInterval(()=>{ i=(i+1)%L.length; document.querySelectorAll('.loading .lt').forEach(e=>e.textContent=L[i]); },3000);
   return `<div class="loading"><span class="pen">✏️</span><span class="lt">${text||L[0]}</span></div>`; }
-function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2400); }
+function toast(t){ const el=$('toast'); el.textContent=t; if(INFRAME) el.style.top=(VIEW.y+16)+'px'; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2400); }
 
 /* ---------- render ---------- */
 function render(){
@@ -884,11 +885,23 @@ const HINTS={
   finish:'<p>Add your own photo to the cover if you like, even a picture of yourself.</p><p>Tap <b>Download</b> to get your PDF. It\'s sized for regular paper, so you can print it at home.</p>'
 };
 function setHints(){ $('hintBody').innerHTML=HINTS[S.step]||HINTS.start; }
-function toggleHints(on){ $('hints').classList.toggle('on',on); }
+function toggleHints(on){ const h=$('hints'); if(INFRAME){ h.style.top=VIEW.y+'px'; h.style.height=VIEW.h+'px'; } h.classList.toggle('on',on); }
 
 /* ---------- controls ---------- */
 function backToStart(){ clearInterval(rot); hideBubble(); S=freshState(); render(); window.scrollTo({top:0}); }
 function zoom(d){ const z=d===0?1:Math.max(.85,Math.min(1.3,(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1)+d*.1)); document.documentElement.style.setProperty('--z',z); }
+/* ---------- fit the website frame ---------- */
+const INFRAME=window.parent!==window, VIEW={y:0,h:window.innerHeight};
+function frameTop(){ if(INFRAME) try{ parent.postMessage({type:'mb-top'},'*'); }catch(e){} }
+if(INFRAME){
+  document.body.classList.add('inframe');
+  let last=0; const send=()=>{ const h=Math.ceil(document.documentElement.scrollHeight); if(Math.abs(h-last)>4){ last=h; parent.postMessage({type:'mb-height',h},'*'); } };
+  try{ new ResizeObserver(send).observe(document.body); }catch(e){ setInterval(send,800); }
+  window.addEventListener('load',send); setTimeout(send,300);
+  // the website tells the tool which part of it is on screen, so messages and the hints drawer show where the reader is looking
+  window.addEventListener('message',e=>{ const d=e.data; if(!d||d.type!=='mb-view') return; VIEW.y=Math.max(0,d.y|0); VIEW.h=Math.max(300,d.h|0);
+    const h=$('hints'); if(h.classList.contains('on')){ h.style.top=VIEW.y+'px'; h.style.height=VIEW.h+'px'; } });
+}
 render();
 </script>
 </body>
