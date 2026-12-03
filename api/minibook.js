@@ -19,7 +19,7 @@ Rules:
 - Wrap 1 or 2 interesting vocabulary words per page in **double asterisks** so they show in bold (the reader can tap them for a meaning).
 - Keep everything consistent: names, ages, pets, places and what already happened.`;
 
-const LEARN_RULES = `You are the author inside "My Mini Book", a Learn...Wow! tool where adults (16 and older) create their own 12-chapter mini book on any topic they want to learn about.
+const LEARN_RULES = `You are the author inside "My Mini Book", a Learn...Wow! tool where adults (16 and older) create their own 12 to 15 chapter mini book on any topic they want to learn about.
 Write like a real nonfiction book, not a blog post or a list of definitions.
 Rules:
 - Each chapter opens with a hook: a moment, a scene, a person or a surprising fact that pulls the reader in.
@@ -260,20 +260,23 @@ Reply with ONLY a JSON object: {"title": "the chapter title"}`;
       const topic = clean(body.topic, 160);
       if (!topic) return res.status(400).json({ error: 'Please type a topic first.' });
       const plan = (Array.isArray(body.budget) ? body.budget : []).filter(b => b && b.n > 0);
+      const total = Math.max(12, Math.min(15, plan.reduce((a, b) => a + (parseInt(b.n, 10) || 0), 0)));
       const lines = plan.map(b => b.custom
-        ? `${clean(b.cat, 40)}: 1 chapter. Use EXACTLY this title: "${clean(b.title, 90)}" (the reader asked for: ${clean(b.want, 300)})`
-        : `${clean(b.cat, 40)}: ${Math.min(12, parseInt(b.n, 10) || 0)} chapter(s)`);
+        ? (parseInt(b.n, 10) > 1
+          ? `${clean(b.cat, 40)}: 2 chapters about the reader's own topic (${clean(b.want, 300)}). The first uses EXACTLY this title: "${clean(b.title, 90)}". The second gets its own different, related title (6 to 7 words) that goes deeper into another side of the same topic.`
+          : `${clean(b.cat, 40)}: 1 chapter. Use EXACTLY this title: "${clean(b.title, 90)}" (the reader asked for: ${clean(b.want, 300)})`)
+        : `${clean(b.cat, 40)}: ${Math.min(15, parseInt(b.n, 10) || 0)} chapter(s)`);
       const prompt = `Topic: ${topic}
 Theme: ${THEMES[body.theme] || THEMES.mix}
 Extra wishes from the reader: ${clean(body.include, 300) || '(none)'}
-Chapter plan (12 chapters in total, in this order):
+Chapter plan (${total} chapters in total, in this order):
 ${lines.join('\n')}
 
-Create the table of contents: exactly 12 chapters that follow the plan exactly (same number per category, grouped in the order listed, custom chapters keep their exact titles). Other chapter titles are short, inviting and specific to the topic (3 to 7 words). Also suggest a book title and a subtitle.
+Create the table of contents: exactly ${total} chapters that follow the plan exactly (same number per category, grouped in the order listed, custom chapters keep their exact titles as described). Other chapter titles are short, inviting and specific to the topic (3 to 7 words). Also suggest a book title and a subtitle.
 Reply with ONLY a JSON object:
-{"bookTitle": "title", "subtitle": "subtitle", "chapters": [exactly 12 objects {"cat": "category name exactly as given", "title": "chapter title", "about": "one short line on what this chapter covers"}]}`;
+{"bookTitle": "title", "subtitle": "subtitle", "chapters": [exactly ${total} objects {"cat": "category name exactly as given", "title": "chapter title", "about": "one short line on what this chapter covers"}]}`;
       const data = await callClaude(LEARN_RULES, prompt, 1600, QUICK_MODEL());
-      const chapters = (data.chapters || []).slice(0, 12).map(c => ({ cat: clean(c.cat, 40), title: clean(c.title, 90), about: clean(c.about, 200) }));
+      const chapters = (data.chapters || []).slice(0, total).map(c => ({ cat: clean(c.cat, 40), title: clean(c.title, 90), about: clean(c.about, 200) }));
       return res.status(200).json({ bookTitle: clean(data.bookTitle, 90), subtitle: clean(data.subtitle, 140), chapters });
     }
 
@@ -292,8 +295,8 @@ Reply with ONLY a JSON object: {"title": "new chapter title", "about": "one shor
     // ---------- LEARNING: write 3 chapters at a time (about 400 words each = one full printed page) ----------
     if (action === 'learn') {
       const topic = clean(body.topic, 160);
-      const chapters = (Array.isArray(body.chapters) ? body.chapters : []).slice(0, 12);
-      const from = Math.max(0, Math.min(11, parseInt(body.from, 10) || 0));
+      const chapters = (Array.isArray(body.chapters) ? body.chapters : []).slice(0, 15);
+      const from = Math.max(0, Math.min(chapters.length - 1, parseInt(body.from, 10) || 0));
       const want = chapters.slice(from, from + 3);
       if (!topic || !want.length) return res.status(400).json({ error: 'Missing topic or chapters.' });
       const prompt = `Book: "${clean(body.bookTitle, 90)}" about ${topic}.
@@ -303,7 +306,7 @@ Full table of contents (for context, so chapters connect and do not overlap):
 ${chapters.map((c, i) => `${i + 1}. [${clean(c.cat, 40)}] ${clean(c.title, 90)} - ${clean(c.about, 200)}`).join('\n')}
 
 Already written (short reminders; do not repeat these facts):
-${(Array.isArray(body.done) ? body.done : []).slice(0, 12).map((d, i) => `${i + 1}. ${clean(d, 160)}`).join('\n') || '(nothing yet; chapter 1 opens the book)'}
+${(Array.isArray(body.done) ? body.done : []).slice(0, 15).map((d, i) => `${i + 1}. ${clean(d, 160)}`).join('\n') || '(nothing yet; chapter 1 opens the book)'}
 
 Write chapters ${from + 1} to ${from + want.length}. Each chapter fills ONE full printed page: 370 to 420 words, in 3 to 5 paragraphs separated by a blank line. Open with a hook and end with a line that leads into the next chapter (the last chapter of the book ends with a satisfying closing thought).
 For each also give: "didYouKnow" (one surprising true fact, one sentence), "words" (1 or 2 terms from the chapter with plain-English meanings), and "recap" (one line summarizing the chapter, for continuity).
@@ -335,7 +338,7 @@ Reply with ONLY a JSON object:
         : mode === 'focus'
         ? `Rewrite this page so it focuses more on: "${ask}". Keep it connected to the rest of the book.`
         : `Rewrite this page following this request from the author: "${ask}".`;
-      const prompt = `${kind === 'story' ? storyBrief(body.story) + '\n\nTHE WHOLE STORY (for context)\n' + pagesText(body.pages) : 'Book topic: ' + clean(body.topic, 160) + '\nThis is chapter ' + (parseInt(body.index, 10) + 1) + ' of 12.'}
+      const prompt = `${kind === 'story' ? storyBrief(body.story) + '\n\nTHE WHOLE STORY (for context)\n' + pagesText(body.pages) : 'Book topic: ' + clean(body.topic, 160) + '\nThis is chapter ' + (parseInt(body.index, 10) + 1) + ' of ' + (parseInt(body.total, 10) || 12) + '.'}
 
 Page ${parseInt(body.index, 10) + 1} ("${clean(page.title, 90)}"), current text:
 ${keepParas(page.text, 5000)}
@@ -361,7 +364,7 @@ Reply with ONLY a JSON object: {"meaning": "the meaning"}`;
     if (action === 'prompts') {
       const style = STYLES[body.style] ? body.style : 'cartoon';
       const kind = body.kind === 'learn' ? 'learn' : 'story';
-      const pages = (Array.isArray(body.pages) ? body.pages : []).slice(0, 12);
+      const pages = (Array.isArray(body.pages) ? body.pages : []).slice(0, 15);
       const picks = (Array.isArray(body.picks) ? body.picks : []).filter(n => Number.isInteger(n) && n >= 0 && n < pages.length);
       const wantCover = !!body.cover;
       const prompt = `Book title: "${clean(body.bookTitle, 90)}"
@@ -379,6 +382,25 @@ Reply with ONLY a JSON object:
       const out = {};
       (data.pages || []).forEach(p => { const n = parseInt(p && p.page, 10) - 1; if (picks.includes(n)) out[n] = clean(p.prompt, 700); });
       return res.status(200).json({ cover: wantCover ? clean(data.cover, 700) : '', pages: out });
+    }
+
+    // ---------- Rewrite one picture prompt: tweak it or a brand new idea ----------
+    if (action === 'reprompt') {
+      const style = STYLES[body.style] ? body.style : 'cartoon';
+      const kind = body.kind === 'learn' ? 'learn' : 'story';
+      const pg = body.page;
+      const ask = clean(body.ask, 300);
+      const prompt = `Book title: "${clean(body.bookTitle, 90)}"
+${kind === 'story' ? storyBrief(body.story) : 'A nonfiction mini book about: ' + clean(body.topic, 160)}
+${pg ? `This picture is for page ${parseInt(pg.n, 10) || ''} - ${clean(pg.title, 80)}: ${clean(pg.text, 900)}` : 'This picture is for the BOOK COVER.'}
+Current image prompt: ${clean(body.current, 700)}
+${ask ? `The reader wants this instead: "${ask}". Rewrite the prompt to match their request.` : 'The reader wants a completely different scene for this same page. Write a fresh idea that still fits the page.'}
+Picture style: ${STYLES[style]}.
+${kind === 'story' ? 'Keep each main character looking the same as in the current prompt (age, hair, clothes, any pet).' : ''}
+The prompt: 1 to 3 sentences, one clear scene, says the picture style, says "wide landscape picture", and ends with "No words or letters in the picture." Family-friendly. No real celebrities, logos or brand characters.
+Reply with ONLY a JSON object: {"prompt": "the new prompt"}`;
+      const data = await callClaude(STORY_RULES, prompt, 500, QUICK_MODEL());
+      return res.status(200).json({ prompt: clean(data.prompt, 700) });
     }
 
     // ---------- Ask Mr. Paul (both books) ----------
