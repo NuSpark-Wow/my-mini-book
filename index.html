@@ -404,7 +404,7 @@ function vStart(){
   <p class="lead">You make the choices, Mr. Paul's AI writing partner helps put it into words, and you download a finished book with <b>your name on the cover</b>. Pick your book:</p>
   <div class="paths">
     <button class="path" onclick="pick('learn')"><div class="big">📚</div><span class="age">16 and older</span><h3>Learning Book</h3>
-      Pick any topic you're curious about, decide how many pages go to history, science, tech and more, and get a 12-page mini book.</button>
+      Pick any topic you're curious about, decide how many pages go to history, science, tech and more, and get a 12 to 15 chapter mini book.</button>
     <button class="path" onclick="pick('story')"><div class="big">📖</div><span class="age">Ages 10–15</span><h3>Story Book</h3>
       Build a 12-page story. Pick your characters, setting, problem and mood, plan it on the story mountain, then make choices at the big moments as it's written.</button>
   </div></div>`;
@@ -523,9 +523,9 @@ function saveLearn1(){ S.author=$('inAuthor').value.trim(); S.topic=$('inTopic')
 
 const used=()=>S.budget.reduce((a,b)=>a+b,0)+S.custom.reduce((a,c)=>a+c.n,0);
 function vLearn2(){ const th=THEMES.find(t=>t[0]===S.theme); return `<div class="card"><h2>Step 2: Your Page Plan</h2>
-  <p class="lead">Your book has <b>12 chapters</b>, one full page each. Your <b>${esc(th[1])}</b> theme set a starting plan. Move pages around with + and −, or add up to 2 topics of your own.</p>
+  <p class="lead">Your book has <b>12 to 15 chapters</b>, one full page each. Your <b>${esc(th[1])}</b> theme set a starting plan of 12. Move pages around with + and −, and add up to 2 topics of your own as <b>bonus chapters</b> (up to 2 pages each).</p>
   <div class="chips"><button class="chip" onclick="S.budget=THEMES.find(t=>t[0]===S.theme)[3].slice();S.custom.forEach(c=>c.n=0);render()">Reset to my theme</button><button class="chip" onclick="S.budget=[0,0,0,0,0,0,0,0];S.custom.forEach(c=>c.n=0);render()">Clear</button></div>
-  <div class="meter"><span id="mUsed">0 of 12 pages used</span><span class="bar"><i id="mBar"></i></span><span id="mLeft"></span></div>
+  <div class="meter"><span id="mUsed">0 chapters</span><span class="bar"><i id="mBar"></i></span><span id="mLeft"></span></div>
   <div class="budget">${CATS.map(([c,d],i)=>`<div class="bud"><div class="nm"><b>${c}</b><small>${d}</small></div>
     <button class="pm" onclick="bud(${i},-1)" aria-label="Fewer ${c} pages">−</button><span class="n" id="bn${i}">${S.budget[i]}</span><button class="pm" onclick="bud(${i},1)" aria-label="More ${c} pages">+</button></div>`).join('')}
   ${S.custom.map((c,k)=>customCard(c,k)).join('')}</div>
@@ -550,19 +550,21 @@ async function confirmCustom(k,tweak){ const c=S.custom[k];
   try{ const d=await api({action:'customtitle',topic:S.topic,text:c.want,change,current:c.title}); c.title=d.title||c.want; c.state='check'; }
   catch(e){ c.state=tweak?'check':'empty'; if(!e.gate) toast(e.message); }
   render(); }
-function okCustom(k){ const c=S.custom[k]; c.state='ok'; if(used()<12) c.n=1; else toast('All 12 pages are used. Take one from another part, then tap + on your topic.'); render(); }
+function okCustom(k){ const c=S.custom[k]; c.state='ok'; if(used()<15) c.n=1; else toast('Your book is at the 15-chapter max. Take one away from another part, then tap + on your topic.'); render(); }
 function clearCustom(k){ S.custom[k]={want:'',title:'',state:'empty',n:0}; render(); }
-function bud(i,d){ if(d>0&&used()>=12){ toast('All 12 pages are used. Take one from another part first.'); return; }
+function bud(i,d){ if(d>0&&used()>=15){ toast('15 chapters is the most. Take one away from another part first.'); return; }
   S.budget[i]=Math.max(0,S.budget[i]+d); $('bn'+i).textContent=S.budget[i]; updMeter(); }
-function budC(k,d){ const c=S.custom[k]; if(d>0&&used()>=12){ toast('All 12 pages are used. Take one from another part first.'); return; }
-  c.n=Math.max(0,Math.min(3,c.n+d)); $('bc'+k).textContent=c.n; updMeter(); }
-function updMeter(){ const u=used(); $('mUsed').textContent=u+' of 12 pages used'; $('mBar').style.width=(u/12*100)+'%'; $('mLeft').textContent=u===12?'✓ Ready':(12-u)+' left'; }
+function budC(k,d){ const c=S.custom[k]; if(d>0&&c.n>=2){ toast('Each of your own topics can have up to 2 pages.'); return; }
+  if(d>0&&used()>=15){ toast('15 chapters is the most. Take one away from another part first.'); return; }
+  c.n=Math.max(0,Math.min(2,c.n+d)); $('bc'+k).textContent=c.n; updMeter(); }
+function updMeter(){ const u=used(), bonus=S.custom.reduce((a,c)=>a+c.n,0); $('mUsed').textContent=u+' chapter'+(u===1?'':'s')+(bonus?' ('+bonus+' bonus)':''); $('mBar').style.width=Math.min(100,u/15*100)+'%';
+  $('mLeft').textContent=u<12?'Add '+(12-u)+' more (12–15)':'✓ Ready (12–15)'; }
 function planList(){ // order: categories, then custom topics, then The Future
   const L=CATS.slice(0,7).map((c,i)=>({cat:c[0],n:S.budget[i]}));
-  S.custom.forEach((c,k)=>{ if(c.state==='ok'&&c.n>0) for(let j=0;j<c.n;j++) L.push({cat:'Your Topic',n:1,custom:true,title:c.title+(c.n>1?' (Part '+(j+1)+')':''),want:c.want}); });
+  S.custom.forEach(c=>{ if(c.state==='ok'&&c.n>0) L.push({cat:'Your Topic',n:c.n,custom:true,title:c.title,want:c.want}); });
   L.push({cat:CATS[7][0],n:S.budget[7]}); return L; }
 async function makeToc(){
-  const u=used(); if(u!==12){ $('err').textContent='Use exactly 12 pages before moving on ('+u+' used).'; return; }
+  const u=used(); if(u<12||u>15){ $('err').textContent='Your book needs 12 to 15 chapters before moving on (you have '+u+').'; return; }
   S.toc=[]; go('toc'); S.busy=true; render();
   try{ const d=await api({action:'toc',topic:S.topic,theme:S.theme,include:S.include,budget:planList()});
     S.toc=d.chapters||[]; S.bookTitle=d.bookTitle||S.topic; S.subtitle=d.subtitle||''; }
@@ -598,14 +600,15 @@ function choose(i){ let c; if(i===3){ c=$('ownIdea').value.trim(); if(!c){ toast
 function startLearn(){ S.pages=[]; S.picks=[]; S.coverPick=false; go('write'); writeLearn(); }
 async function writeLearn(){
   S.busy=true; S.writeErr=''; render(); scrollBottom();
-  try{ while(S.pages.length<12){
+  try{ while(S.pages.length<S.toc.length){
       const d=await api({action:'learn',topic:S.topic,theme:S.theme,include:S.include,bookTitle:S.bookTitle,chapters:S.toc,from:S.pages.length,done:S.pages.map(p=>p.recap)});
       d.pages.forEach(p=>{ p.isNew=true; S.pages.push(p); });
       if(S.step!=='write') return;
       render(); scrollToNew(); scrollBottom(); S.pages.forEach(p=>delete p.isNew); } }
   catch(e){ S.writeErr=e.gate?'':e.message; }
   S.busy=false; if(S.step==='write') render(); }
-const doneWriting=()=>!S.busy&&!S.pause&&S.pages.length===12;
+const bookLen=()=>S.mode==='learn'?S.toc.length:12;
+const doneWriting=()=>!S.busy&&!S.pause&&S.pages.length>0&&S.pages.length===bookLen();
 
 function pageHTML(p,i){
   const isLearn=S.mode==='learn', tools=doneWriting();
@@ -652,7 +655,7 @@ function vWrite(){
      <h3>${esc(S.pause.ask)}</h3><p style="margin:0 0 8px">${rich(S.pause.explain.replace(new RegExp(S.pause.term,'i'),m=>'**'+m+'**'))}</p></div></div>
      ${S.pause.options.map((o,k)=>`<button class="opt" onclick="choose(${k})"><b>${'ABC'[k]}</b>${esc(o)}</button>`).join('')}
      <div class="field" style="margin-bottom:0"><label for="ownIdea">Or use your own idea</label><div class="row" style="margin-top:4px"><input id="ownIdea" class="inp" style="flex:1" maxlength="200"><button class="btn main" onclick="choose(3)">Use my idea</button></div></div></div>`;
-  if(done) h+=`<div class="pause" style="background:var(--mint);border-color:#BFE3D6"><h3>🎉 ${S.mode==='story'?'The End! Your story is written.':'All 12 chapters are written!'}</h3><p style="margin:4px 0 0">Change any page with the buttons under it, or finish your book now. Changes are optional.</p></div>`+finishBar(false);
+  if(done) h+=`<div class="pause" style="background:var(--mint);border-color:#BFE3D6"><h3>🎉 ${S.mode==='story'?'The End! Your story is written.':'All '+S.pages.length+' chapters are written!'}</h3><p style="margin:4px 0 0">Change any page with the buttons under it, or finish your book now. Changes are optional.</p></div>`+finishBar(false);
   return h+'</div>';
 }
 function finishBar(top){ return `<div class="row" style="${top?'margin:0 0 6px':''};justify-content:space-between;background:#FFF4E2;border-radius:14px;padding:10px 14px">
@@ -671,7 +674,7 @@ async function doubleIt(i){ const b=$('db'+i); b.disabled=true; b.textContent='A
   if(ok){ S.pages[i].single=before; S.pages[i].doubled=true; render(); focusPg(i); } }
 function backOne(i){ const p=S.pages[i]; p.title=p.single.title; p.text=p.single.text; delete p.single; p.doubled=false; render(); focusPg(i); toast('Back to one page.'); }
 async function rewrite(i,mode,ask){
-  try{ const d=await api({action:'tweak',kind:S.mode,mode,index:i,ask,page:S.pages[i],story:S.story,pages:S.pages,topic:S.topic});
+  try{ const d=await api({action:'tweak',kind:S.mode,mode,index:i,total:S.pages.length,ask,page:S.pages[i],story:S.story,pages:S.pages,topic:S.topic});
     if(d.text){ S.pages[i].title=d.title||S.pages[i].title; S.pages[i].text=d.text; S.pages[i].isNew=true; }
     S.panel=null; render(); focusPg(i); delete S.pages[i].isNew;
     toast(mode==='double'?(S.mode==='learn'?'Chapter '+(i+1)+' is now two pages!':'Page '+(i+1)+' is longer now!'):(S.mode==='learn'?'Chapter ':'Page ')+(i+1)+' rewritten!'); return true;
@@ -726,12 +729,25 @@ function vPictures(){
   return h;
 }
 function removeSpot(k){ if(k==='cover') S.coverPick=false; else S.picks=S.picks.filter(x=>x!==k); S.prompts=null; if(!wantsPics()) go('finish'); else render(); }
-function slot(key,label,prompt){ const img=S.images[key];
+function slot(key,label,prompt){ const img=S.images[key], open=S.ppanel===key, busy=S.pbusy===key;
   return `<div class="slot"><div class="pv">${img?`<img src="${img.src}" alt="${esc(label)}">`:'No picture yet'}</div><div><h4>${label}</h4>
-    <div class="pr" id="pr_${key}">${esc(prompt)}</div>
+    <div class="pr" id="pr_${key}">${busy?'✏️ Writing a new prompt...':esc(prompt)}</div>
+    ${open?`<div class="panel" style="margin:6px 0"><b>What would you like in this picture instead?</b><div class="ex">Example: show a modern computer animation studio instead</div>
+      <div class="row" style="margin-top:6px"><input class="inp" id="pt_${key}" style="flex:1" maxlength="300"><button class="btn main small" onclick="redoPrompt('${key}',true)">Rewrite prompt</button><button class="btn small" onclick="S.ppanel=null;render()">Close</button></div></div>`:''}
     <div class="row" style="margin-top:6px"><button class="btn small" onclick="copyText($('pr_${key}').textContent,'Prompt copied!')">📋 Copy</button>
+    <button class="btn small" onclick="S.ppanel='${key}';render();setTimeout(()=>{const f=$('pt_${key}');if(f)f.focus()},50)">✏️ Tweak prompt</button>
+    <button class="btn small" onclick="redoPrompt('${key}',false)">🔄 New idea</button>
     <label class="btn small main" style="display:inline-block">⬆️ Upload ${esc(label.split(' · ')[0])} picture<input type="file" accept="image/*" style="display:none" onchange="upload('${key}',this)"></label>
     ${img?`<button class="btn small" onclick="delete S.images['${key}'];render()">Remove</button>`:''}</div></div></div>`; }
+async function redoPrompt(key,tweak){
+  const ask=tweak?($('pt_'+key)||{}).value.trim():''; if(tweak&&!ask){ toast('Say what you would like instead.'); return; }
+  const idx=key==='cover'?-1:parseInt(key.slice(1),10), cur=key==='cover'?S.prompts.cover:S.prompts.pages[idx];
+  S.pbusy=key; S.ppanel=null; render();
+  try{ const d=await api({action:'reprompt',kind:S.mode,style:S.style,bookTitle:S.bookTitle,story:S.story,topic:S.topic,
+      page:idx<0?null:{n:idx+1,title:S.pages[idx].title,text:S.pages[idx].text},current:cur,ask});
+    if(d.prompt){ if(key==='cover') S.prompts.cover=d.prompt; else S.prompts.pages[idx]=d.prompt; toast('New prompt ready!'); } }
+  catch(e){ if(!e.gate) toast(e.message); }
+  S.pbusy=null; render(); }
 async function makePrompts(){ S.busy=true; S.promptErr=''; render();
   try{ S.prompts=await api({action:'prompts',kind:S.mode,style:S.style,bookTitle:S.bookTitle,story:S.story,topic:S.topic,pages:S.pages,picks:S.picks,cover:S.coverPick}); }
   catch(e){ S.promptErr=e.gate?'':e.message; }
@@ -752,7 +768,7 @@ function vFinish(){
     <b style="color:var(--teal);font-size:19px">Your cover</b><div class="ex">Use any picture you like, even a photo of yourself. It stays on this device only.</div>
     <div class="row" style="margin-top:6px"><label class="btn small main" style="display:inline-block">📷 ${cov?'Change the cover picture':'Use my own photo on the cover'}<input type="file" accept="image/*" style="display:none" onchange="keepTitles();upload('cover',this)"></label>
     ${cov?`<button class="btn small" onclick="keepTitles();delete S.images.cover;render()">Remove</button>`:''}</div></div></div>
-  <p class="lead" style="margin-top:14px">12 ${S.mode==='learn'?'chapters':'pages'}${pics?` · ${pics} picture${pics>1?'s':''}`:''} · written by ${esc(S.author)}</p>
+  <p class="lead" style="margin-top:14px">${S.pages.length} ${S.mode==='learn'?'chapters':'pages'}${pics?` · ${pics} picture${pics>1?'s':''}`:''} · written by ${esc(S.author)}</p>
   <div class="row"><button class="btn main" onclick="keepTitles();makePDF()">⬇️ Download my book (PDF)</button><button class="btn" onclick="keepTitles();copyBook()">📋 Copy my book for another AI</button>
     <button class="btn" onclick="keepTitles();go('write')">Back to my book</button><button class="btn dark" onclick="backToStart()">Make another book</button></div>
   <p class="note">The PDF is sized for regular 8.5 × 11 paper, so it prints at home. "Copy my book for another AI" lets you paste it into ChatGPT, Gemini or another AI for another look.</p></div>
@@ -769,7 +785,7 @@ function bookText(){
   let t=`${S.bookTitle}${S.subtitle?': '+S.subtitle:''}\nBy ${S.author}\n\n`;
   S.pages.forEach((p,i)=>{ t+=`${S.mode==='learn'?'Chapter':'Page'} ${i+1}: ${p.title}\n${plain(p.text)}\n${p.didYouKnow?'Did you know? '+plain(p.didYouKnow)+'\n':''}\n`; });
   return t; }
-function copyBook(){ copyText((S.mode==='story'?'Here is a 12-page story book I made. Please read it and suggest ways to make it even better (characters, plot, words), page by page.\n\n':'Here is a 12-chapter mini book I made. Please review it for accuracy, point out anything that should be double-checked, and suggest what else I could learn about this topic.\n\n')+bookText(),'Book copied! Paste it into another AI.'); }
+function copyBook(){ copyText((S.mode==='story'?'Here is a 12-page story book I made. Please read it and suggest ways to make it even better (characters, plot, words), page by page.\n\n':'Here is a '+S.pages.length+'-chapter mini book I made. Please review it for accuracy, point out anything that should be double-checked, and suggest what else I could learn about this topic.\n\n')+bookText(),'Book copied! Paste it into another AI.'); }
 function copyText(t,msg){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg)).catch(()=>{ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); toast(msg); }catch(e){ toast('Copy did not work in this browser.'); } a.remove(); }); }
 
 /* ---------- PDF (8.5 x 11, prints at home) ---------- */
@@ -844,9 +860,9 @@ function makePDF(){
     doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(...TEAL); doc.text('A Note About This Book',M,ctx.y+18); ctx.y+=32;
     para(`${S.author} planned this book by choosing the theme, the topic and how many chapters went to each part. It was written with help from AI. It's a high-level overview, so double-check any important details with other sources before relying on them.`,11,'helvetica',GREY);
     doc.setPage(tocPage); doc.setFont('times','bold'); doc.setFontSize(28); doc.setTextColor(...TEAL); doc.text('Contents',PW/2,M+24,{align:'center'});
-    let ty=M+70; S.pages.forEach((p,i)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...CORAL); doc.text(pdfSafe((S.toc[i]?S.toc[i].cat:'').toUpperCase()),M,ty);
+    let ty=M+70; const gap=Math.min(44,600/S.pages.length); S.pages.forEach((p,i)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...CORAL); doc.text(pdfSafe((S.toc[i]?S.toc[i].cat:'').toUpperCase()),M,ty);
       doc.setFont('times','normal'); doc.setFontSize(14); doc.setTextColor(...INK); const t=doc.splitTextToSize(pdfSafe(`${i+1}.  ${p.title}`),W-50)[0]; doc.text(t,M,ty+16);
-      doc.text(String(starts[i]),PW-M,ty+16,{align:'right'}); ty+=44; });
+      doc.text(String(starts[i]),PW-M,ty+16,{align:'right'}); ty+=gap; });
   }
   const n=doc.getNumberOfPages(); for(let i=2;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(150,150,150); doc.text(String(i),PW/2,PH-36,{align:'center'}); }
   const fname=(S.bookTitle||'my-mini-book').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'my-mini-book';
@@ -861,7 +877,7 @@ const HINTS={
   story3:'<p>The <b>problem</b> is the engine of your story. Without a problem, nothing happens!</p><p><b>Cause and effect</b> tip: think "because of this... that happened."</p><p>Mixing two moods, like Funny + Mysterious, makes a story more interesting.</p>',
   plan:'<p>This is your <b>story mountain</b>. The excitement climbs through the <b>rising action</b> to the <b>climax</b> at the top, then comes down through the <b>falling action</b> to the <b>conclusion</b>.</p><p>Change any part you don\'t love. Want a surprise? Check <b>Add a surprise plot twist</b>.</p>',
   learn1:'<p>Pick a <b>theme</b> first. It sets how your chapters lean: more history, more technology, or half and half.</p><p>Everyday things make the best mini books. They all have amazing stories behind them.</p>',
-  learn2:'<p>Your theme set a starting plan. Love history? Give it more pages. More into how things work? Move pages to <b>Technology</b> and <b>How It Works</b>.</p><p>Want something specific? Use <b>Your Own Topic</b>: type it, confirm the chapter idea, and it joins your book.</p>',
+  learn2:'<p>Your theme set a starting plan of 12 chapters. Love history? Give it more pages. More into how things work? Move pages to <b>Technology</b> and <b>How It Works</b>.</p><p>Want something specific? Use <b>Your Own Topic</b>: type it, confirm the chapter idea, and it joins your book as a <b>bonus chapter</b> (up to 2 pages each). Books can be 12 to 15 chapters.</p>',
   toc:'<p>This is your <b>table of contents</b>. Click any title to change it, or tap <b>Swap</b> for a fresh idea in the same category.</p><p>You can also rename your book here.</p>',
   write:'<p>Watch your book being written! When it\'s done, every page gets buttons: <b>Looks good</b>, <b>Tweak</b>, <b>Double the length</b>, <b>Focus more on...</b> and <b>Add a picture here</b>.</p><p>Changes are optional. Tap <b>Finish my book</b> any time.</p><p>In a Story Book, tap any <b>underlined bold word</b> to see what it means.</p>',
   pictures:'<p>Pictures are a bonus. Check the spots, pick a style, then get a prompt for each picture.</p><p>Copy a prompt, make the picture in ChatGPT or Gemini, save it, then upload it here.</p>',
