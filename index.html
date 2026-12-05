@@ -34,7 +34,7 @@
     var title = reason === "budget" ? "You've reached this month's limit" : reason === "preview" ? "This is a members feature" : "You've used your tries";
     var text = reason === "budget"
       ? "Your membership has hit its monthly usage limit. It resets at the start of next month. Questions? Contact us at nusparklearnwow.com/support."
-      : "Join LearnWow to unlock all 40+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
+      : "Join LearnWow to unlock all 50+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
     var box = document.createElement("div");
     box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(10,25,60,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif");
     var btn = "display:inline-block;margin:6px;padding:14px 28px;border-radius:40px;font-weight:800;font-size:17px;text-decoration:none;";
@@ -67,7 +67,7 @@
       nudged = true;
       var n = document.createElement("div");
       n.setAttribute("style", "position:fixed;left:12px;bottom:58px;z-index:2147483646;max-width:300px;background:#fff;color:#123166;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);border-top:4px solid #F2B33D");
-      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 40+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
+      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 50+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
       n.querySelector("button").onclick = function () { n.remove(); };
       (document.body || document.documentElement).appendChild(n);
       setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
@@ -222,6 +222,50 @@ button{cursor:pointer}
 .loading{display:flex;align-items:center;gap:12px;padding:16px;border-radius:14px;background:#fff;border:2px dashed var(--line);margin:12px 0;font-weight:700;color:var(--teal)}
 .pen{font-size:32px;animation:wig 1s ease-in-out infinite}
 @keyframes wig{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+/* moving hourglass (Learn...Wow! waiting indicator) */
+.hg{display:inline-block;width:34px;height:48px;position:relative;animation:hgflip 2.4s ease-in-out infinite;flex:none}
+.hg:before,.hg:after{content:"";position:absolute;left:0;width:34px;height:22px;border:3px solid var(--teal);box-sizing:border-box}
+.hg:before{top:0;border-radius:4px 4px 50% 50%/4px 4px 100% 100%;background:linear-gradient(var(--coral),var(--coral)) center bottom/100% 0 no-repeat;animation:hgdrain 2.4s linear infinite}
+.hg:after{bottom:0;border-radius:50% 50% 4px 4px/100% 100% 4px 4px;background:linear-gradient(var(--coral),var(--coral)) center bottom/100% 0 no-repeat;animation:hgfill 2.4s linear infinite}
+.loading.small .hg{transform:scale(.75);animation-name:hgflipsm}
+.hg-sm{transform:scale(.5);margin:-12px -8px;animation-name:hgflipxs}
+@keyframes hgdrain{0%{background-size:100% 70%}80%,100%{background-size:100% 0}}
+@keyframes hgfill{0%{background-size:100% 0}80%,100%{background-size:100% 70%}}
+@keyframes hgflip{0%,80%{transform:rotate(0)}100%{transform:rotate(180deg)}}
+@keyframes hgflipsm{0%,80%{transform:scale(.75) rotate(0)}100%{transform:scale(.75) rotate(180deg)}}
+@keyframes hgflipxs{0%,80%{transform:scale(.5) rotate(0)}100%{transform:scale(.5) rotate(180deg)}}
+/* realistic AI image under each step photo */
+.photo .ph img.on{cursor:zoom-in}
+.ai-area{padding:0 10px 10px}
+.ai-btn{display:block;width:100%;border:2px solid var(--coral);background:#fff;color:var(--coral);border-radius:999px;padding:9px 12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;min-height:42px}
+.ai-btn:hover{background:#eef5fc}
+.ai-wait{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13.5px;font-weight:700;padding:6px 2px}
+.ai-pic img{width:100%;border-radius:10px;display:block;cursor:zoom-in;margin-top:4px}
+.ai-label{font-size:12px;color:#b45309;font-weight:800;margin:6px 0}
+.ai-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ai-dl{border:1px solid #c9d2db;background:#f4f7fa;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.ai-tweak{margin-top:8px}
+.ai-tweak label{display:block;font-size:12.5px;font-weight:800;color:var(--steel);margin-bottom:4px}
+.ai-trow{display:flex;gap:6px}
+.ai-trow input{flex:1;min-width:0;border:1px solid #c9d2db;border-radius:9px;padding:8px 9px;font:inherit;font-size:16px;outline:none}
+.ai-trow input:focus{border-color:var(--coral)}
+.ai-trow button{flex:none;border:0;border-radius:9px;background:var(--coral);color:#fff;font-weight:800;padding:0 12px;cursor:pointer}
+.ai-trow button:disabled{opacity:.5}
+.ai-hint{font-size:11.5px;color:var(--soft);margin-top:4px}
+.ai-note{font-size:12.5px;color:#9a3412;margin-top:6px}
+/* tap to enlarge: opens right where the picture is */
+.lwlb{position:absolute;left:0;right:0;top:0;background:rgba(10,16,24,.93);display:none;z-index:99999;padding:0 12px}
+.lwlb-in{position:relative;max-width:1100px;margin:0 auto;padding:52px 0 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lwlb img{width:100%;height:auto;border-radius:10px;background:#fff}
+.lwlb .x{position:absolute;top:4px;right:0;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:30px;cursor:pointer;line-height:1}
+.lwlb .lbl{color:var(--teal);font-size:13px;font-weight:700}
+.lwlb .dl{border:1px solid var(--teal);background:transparent;color:var(--teal);border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}
+.lwlb .hide,.ai-area .hide{display:none !important}
+@media print{.ai-btn,.ai-tweak,.ai-dl,.lwlb{display:none !important}}
+.slot .pv img{cursor:zoom-in}
+.slot .pv .making{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;color:var(--teal);padding:8px}
+.hide{display:none !important}
+
 .slot{display:grid;grid-template-columns:200px 1fr;gap:14px;border:2px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:#fff}
 .slot .pv{width:200px;aspect-ratio:4/3;border-radius:12px;border:2px dashed #D9CDB6;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:14px;background:#FFFDF8;overflow:hidden}
 .slot .pv img{width:100%;height:100%;object-fit:cover}
@@ -317,6 +361,7 @@ body.inframe #toast,body.inframe #hints{position:absolute}
 <div id="bubble"></div>
 <div id="toast"></div>
 
+<div class="lwlb" id="lwlb"><div class="lwlb-in" id="lwlbIn"><button class="x" aria-label="Close" id="lwlbX">&times;</button><img id="lwlbImg" alt=""><div class="lbl hide" id="lwlbLbl">AI illustration, not a real photo</div><button class="dl hide" id="lwlbDl">&#11015; Download Picture</button></div></div>
 <script>
 const API='/api/minibook';
 const $=id=>document.getElementById(id);
@@ -389,7 +434,7 @@ async function api(payload){
 }
 let rot=null;
 function loading(kind,text){ const L=LOADS[kind]; let i=0; clearInterval(rot); rot=setInterval(()=>{ i=(i+1)%L.length; document.querySelectorAll('.loading .lt').forEach(e=>e.textContent=L[i]); },3000);
-  return `<div class="loading"><span class="pen">✏️</span><span class="lt">${text||L[0]}</span></div>`; }
+  return `<div class="loading"><span class="hg hg-sm" aria-hidden="true"></span><span class="lt">${text||L[0]}</span></div>`; }
 function toast(t){ const el=$('toast'); el.textContent=t; if(INFRAME) el.style.top=(VIEW.y+16)+'px'; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2400); }
 
 /* ---------- render ---------- */
@@ -718,11 +763,11 @@ function vPictures(){
     if(S.promptErr) h+=`<p class="err">${esc(S.promptErr)}</p>`; }
   else {
     h+=`<div class="howto"><b>How to make your pictures</b>${S.mode==='story'?' <span class="ex">(younger authors: ask a parent to help)</span>':''}<ol>
-      <li>Tap <b>Copy</b> next to a picture prompt.</li>
-      <li>Open ChatGPT, Gemini or another AI picture maker in a new tab, paste the prompt, and send it.</li>
-      <li>Save the picture it makes to your device.</li>
-      <li>Come back here and tap that spot's <b>Upload</b> button.</li>
-      <li>Each picture lands right where you picked when you download your book.</li></ol></div>`;
+      <li>Tap <b>✨ Make this picture</b> on any spot, or <b>✨ Make all my pictures</b> to do them all. Each one takes about 30 seconds.</li>
+      <li>Don't like one? Tap <b>✏️ Tweak prompt</b> or <b>🔄 New idea</b>, then make it again.</li>
+      <li>Each picture lands right where you picked when you download your book.</li></ol>
+      <div class="ex">Would rather use your own AI? Tap <b>📋 Copy</b>, paste the prompt into ChatGPT or Gemini, save the picture, then tap that spot's <b>Upload</b> button.</div></div>
+    <div class="row" style="margin:8px 0"><button class="btn main" onclick="makeAllPics()"${S.gbusy?' disabled':''}>✨ Make all my pictures</button></div>`;
     spots.forEach(k=>{ const key=k==='cover'?'cover':'p'+k; h+=slot(key,picLabel(k)+(k==='cover'?'':' · '+esc(S.pages[k].title)),k==='cover'?S.prompts.cover:(S.prompts.pages[k]||'')); });
   }
   h+=`<div class="row"><button class="btn" onclick="go('write')">Back to my book</button><button class="btn main" onclick="go('finish')">Next: Download my book →</button></div>
@@ -731,14 +776,16 @@ function vPictures(){
 }
 function removeSpot(k){ if(k==='cover') S.coverPick=false; else S.picks=S.picks.filter(x=>x!==k); S.prompts=null; if(!wantsPics()) go('finish'); else render(); }
 function slot(key,label,prompt){ const img=S.images[key], open=S.ppanel===key, busy=S.pbusy===key;
-  return `<div class="slot"><div class="pv">${img?`<img src="${img.src}" alt="${esc(label)}">`:'No picture yet'}</div><div><h4>${label}</h4>
+  const making=S.gbusy===key;
+  return `<div class="slot"><div class="pv">${making?'<div class="making"><span class="hg" aria-hidden="true"></span>Making your picture… about 30 seconds</div>':img?`<img src="${img.src}" alt="${esc(label)}" onclick="openBig(this,null)">`:'No picture yet'}</div><div><h4>${label}</h4>
     <div class="pr" id="pr_${key}">${busy?'✏️ Writing a new prompt...':esc(prompt)}</div>
     ${open?`<div class="panel" style="margin:6px 0"><b>What would you like in this picture instead?</b><div class="ex">Example: show a modern computer animation studio instead</div>
       <div class="row" style="margin-top:6px"><input class="inp" id="pt_${key}" style="flex:1" maxlength="300"><button class="btn main small" onclick="redoPrompt('${key}',true)">Rewrite prompt</button><button class="btn small" onclick="S.ppanel=null;render()">Close</button></div></div>`:''}
     <div class="row" style="margin-top:6px"><button class="btn small" onclick="copyText($('pr_${key}').textContent,'Prompt copied!')">📋 Copy</button>
     <button class="btn small" onclick="S.ppanel='${key}';render();setTimeout(()=>{const f=$('pt_${key}');if(f)f.focus()},50)">✏️ Tweak prompt</button>
     <button class="btn small" onclick="redoPrompt('${key}',false)">🔄 New idea</button>
-    <label class="btn small main" style="display:inline-block">⬆️ Upload ${esc(label.split(' · ')[0])} picture<input type="file" accept="image/*" style="display:none" onchange="upload('${key}',this)"></label>
+    <button class="btn small main" onclick="makePic('${key}')"${S.gbusy?' disabled':''}>✨ ${img?'Make it again':'Make this picture'}</button>
+    <label class="btn small" style="display:inline-block">⬆️ Upload ${esc(label.split(' · ')[0])} picture<input type="file" accept="image/*" style="display:none" onchange="upload('${key}',this)"></label>
     ${img?`<button class="btn small" onclick="delete S.images['${key}'];render()">Remove</button>`:''}</div></div></div>`; }
 async function redoPrompt(key,tweak){
   const ask=tweak?($('pt_'+key)||{}).value.trim():''; if(tweak&&!ask){ toast('Say what you would like instead.'); return; }
@@ -759,6 +806,52 @@ function upload(key,input){ const f=input.files&&input.files[0]; if(!f) return;
     c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
     S.images[key]={src:c.toDataURL('image/jpeg',0.86),w:c.width,h:c.height}; render(); toast('Picture added!'); };
     im.onerror=()=>toast('That file could not be opened as a picture.'); im.src=fr.result; }; fr.readAsDataURL(f); }
+
+
+/* ---------- ✨ Make this picture (Gemini, right on the page; nothing is saved) ---------- */
+function picSpots(){ return [...(S.coverPick?['cover']:[]),...S.picks].map(k=>k==='cover'?'cover':'p'+k); }
+function picPrompt(key){ if(!S.prompts) return ''; return key==='cover'?S.prompts.cover:(S.prompts.pages[parseInt(key.slice(1),10)]||''); }
+async function makePic(key, quiet){
+  const prompt=picPrompt(key); if(!prompt){ toast('Write the picture prompts first.'); return false; }
+  S.gbusy=key; render();
+  let ok=false;
+  try{
+    const r=await fetch('/api/picture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style:S.style})});
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(!r.ok||!j.data) throw new Error(j.error||j.message||'The picture couldn\'t be made this time. Please try again.');
+    await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ const max=1400, sc=Math.min(1,max/Math.max(im.width,im.height)), c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+      S.images[key]={src:c.toDataURL('image/jpeg',0.86),w:c.width,h:c.height,ai:true}; res(); }; im.onerror=()=>rej(new Error('The picture came back damaged. Please try again.')); im.src='data:'+j.type+';base64,'+j.data; });
+    ok=true; if(!quiet) toast('Picture added!');
+  }catch(e){ toast(e.message); }
+  S.gbusy=null; render(); return ok;
+}
+async function makeAllPics(){
+  const todo=picSpots().filter(k=>!S.images[k]); if(!todo.length){ toast('Every spot already has a picture. Tap Make it again on any one to redo it.'); return; }
+  let made=0; for(const k of todo){ if(await makePic(k,true)) made++; }
+  toast(made===todo.length?'All your pictures are ready!':made+' of '+todo.length+' pictures made. Tap Make this picture to try the others again.');
+}
+
+/* tap any picture to see it bigger (opens where the picture is) */
+let bigPic = null;
+function openBig(imgEl, aiData){
+  const lb = document.getElementById("lwlb"); if (!lb || !imgEl.src) return;
+  bigPic = aiData;
+  document.getElementById("lwlbImg").src = imgEl.src;
+  document.getElementById("lwlbLbl").classList.toggle("hide", !aiData);
+  document.getElementById("lwlbDl").classList.toggle("hide", !aiData);
+  const top = imgEl.getBoundingClientRect().top + window.scrollY;
+  lb.style.height = Math.max(document.documentElement.scrollHeight, top + 1400) + "px";
+  document.getElementById("lwlbIn").style.marginTop = Math.max(0, top - 60) + "px";
+  lb.style.display = "block";
+}
+function closeBig(){ const lb = document.getElementById("lwlb"); if (lb) lb.style.display = "none"; }
+document.addEventListener("click", e => {
+  const t = e.target; if (!t || !t.id) return;
+  if (t.id === "lwlbX" || t.id === "lwlbImg" || t.id === "lwlb" || t.id === "lwlbIn") closeBig();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeBig(); });
+window.openBig=openBig;
 
 /* ---------- finish ---------- */
 function vFinish(){

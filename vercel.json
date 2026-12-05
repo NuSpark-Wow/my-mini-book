@@ -1,5 +1,10 @@
 {
   "functions": {
-    "api/minibook.js": { "maxDuration": 300 }
+    "api/minibook.js": {
+      "maxDuration": 300
+    },
+    "api/picture.js": {
+      "maxDuration": 60
+    }
   }
 }
