@@ -237,6 +237,7 @@ button{cursor:pointer}
 /* realistic AI image under each step photo */
 .photo .ph img.on{cursor:zoom-in}
 .ai-area{padding:0 10px 10px}
+.ai-area.cp{padding:4px 0 6px;margin-top:6px}
 .ai-btn{display:block;width:100%;border:2px solid var(--coral);background:#fff;color:var(--coral);border-radius:999px;padding:9px 12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;min-height:42px}
 .ai-btn:hover{background:#eef5fc}
 .ai-wait{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:13.5px;font-weight:700;padding:6px 2px}
@@ -280,6 +281,21 @@ button{cursor:pointer}
 .cover{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#FFFDF8;border:2px dashed #D9CDB6;border-radius:16px;padding:14px}
 .cover .pv{width:120px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--sun2);display:flex;align-items:center;justify-content:center;font-size:40px}
 .cover .pv img{width:100%;height:100%;object-fit:cover}
+.ownpic{text-align:center;margin-top:6px}.ownpic label{font-size:13.5px;font-weight:700;color:var(--teal);text-decoration:underline;cursor:pointer}
+.pv2{flex:none}
+.cvp{width:150px;aspect-ratio:8.5/11;border-radius:6px;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;font-family:Helvetica,Arial,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.18);padding:12px 10px;gap:6px;background:#FFF8EC;position:relative}
+.cvp .cvt{font-weight:800;font-size:13px;line-height:1.15;color:#0F4C5C}.cvp .cvs{font-size:8.5px;color:#1D2B36}
+.cvp .cva{font-size:8.5px;font-weight:700;color:#E36414;margin-top:auto}
+.cvp .cvimg{width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.cvp .cvimg img{max-width:100%;max-height:100%;border-radius:3px}
+.cvp .cvimg.none{font-size:30px;font-weight:800;color:#E36414}.cvp .cvimg.none:before{content:'';position:absolute}
+.cvp.classic{border-top:8px solid #0F4C5C;border-bottom:8px solid #0F4C5C}
+.cvp.bold{background:#0F4C5C}.cvp.bold .cvt{color:#fff}.cvp.bold .cvs,.cvp.bold .cva{color:#FFE7A8}.cvp.bold .cvimg img{border:3px solid #fff}
+.cvp.photo{padding:0 0 10px}.cvp.photo .cvimg{flex:none;height:58%;background:#0F4C5C;border-bottom:3px solid #E36414}.cvp.photo .cvimg img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0}.cvp.photo .cvt{padding:4px 8px 0}
+.cvp.clean{background:#fff;outline:2px solid #E36414;outline-offset:-7px}.cvp.clean .cvt{color:#1D2B36}.cvp.clean .cva{color:#0F4C5C}
+.cvpick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.cvpick button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit}
+.cvpick button b{display:block;font-size:14px;color:var(--teal)}.cvpick button small{font-size:12px;color:var(--soft)}
+.cvpick button.on{border-color:var(--coral);background:#FFF4E2}
 .note{font-size:15px;color:var(--muted);margin-top:10px}
 #bubble{position:fixed;z-index:70;max-width:300px;background:var(--teal);color:#fff;border-radius:12px;padding:9px 12px;font:600 15px/1.4 'Nunito';box-shadow:0 8px 22px rgba(0,0,0,.25);display:none}
 #bubble b{color:var(--sun)}
@@ -402,7 +418,7 @@ let S=freshState();
 function freshState(){ return {mode:null,step:'start',author:'',story:{moods:[]},style:null,pages:[],choices:[],part:0,pause:null,lesson:'',bookTitle:'',subtitle:'',
   plan:null,twist:false,ideas:[],theme:null,topic:'',include:'',budget:[0,0,0,0,0,0,0,0],
   custom:[{want:'',title:'',state:'empty',n:0},{want:'',title:'',state:'empty',n:0}],toc:[],
-  picks:[],coverPick:false,prompts:null,images:{},busy:false,panel:null}; }
+  picks:[],coverPick:false,prompts:null,images:{},busy:false,panel:null,cpBusy:{},cpErr:{},cpTw:{},cpAsk:{},coverDesign:'classic'}; }
 
 /* ---------- steps bar ---------- */
 const FLOW={story:[['story1','Your idea'],['story2','Characters & setting'],['story3','Problem & mood'],['plan','Story Plan'],['write','Write it'],['pictures','Pictures'],['finish','Download']],
@@ -661,15 +677,16 @@ function pageHTML(p,i){
   const label=isLearn?`Chapter ${i+1}${S.toc[i]?' · '+esc(S.toc[i].cat):''}`:`Page ${i+1} · ${PARTNAMES[PAGE_STAGE[i]][0]}`;
   let h=`<div class="page${p.isNew?' new':''}${p.ok?' ok':''}" id="pg${i}">${p.ok?'<span class="check">✓ Looks good</span>':''}${S.picks.includes(i)?'<span class="pic">🖼️ Picture planned</span>':''}
     <div class="pn">${label}</div><h4>${esc(p.title)}</h4>${paras(p.text,!isLearn)}${p.didYouKnow?`<div class="dyk">💡 <b>Did you know?</b> ${rich(p.didYouKnow)}</div>`:''}<div class="folio">— ${i+1} —</div>`;
+  if(isLearn) h+=chapterPicHTML(i);
   if(tools){
     const pic=S.picks.includes(i);
-    if(p.ok) h+=`<div class="tools"><button class="btn small" onclick="S.pages[${i}].ok=false;render();focusPg(${i})">Undo Looks good</button><button class="btn small${pic?' on':''}" onclick="togglePick(${i})">🖼️ ${pic?'Picture planned':'Add a picture here'}</button></div>`;
+    if(p.ok) h+=`<div class="tools"><button class="btn small" onclick="S.pages[${i}].ok=false;render();focusPg(${i})">Undo Looks good</button>${isLearn?'':`<button class="btn small${pic?' on':''}" onclick="togglePick(${i})">🖼️ ${pic?'Picture planned':'Add a picture here'}</button>`}</div>`;
     else h+=`<div class="tools">
       <button class="btn small main" onclick="S.pages[${i}].ok=true;S.panel=null;render();focusPg(${i})">✓ Looks good</button>
       <button class="btn small" onclick="openPanel(${i},'tweak')">✨ Tweak this page</button>
       ${p.single?`<button class="btn small" onclick="backOne(${i})">📖 Back to one page</button>`:`<button class="btn small" id="db${i}" onclick="doubleIt(${i})">📖 ${isLearn?'Double the length':'Make it longer'}</button>`}
       <button class="btn small" onclick="openPanel(${i},'focus')">🎯 Focus more on...</button>
-      <button class="btn small${pic?' on':''}" onclick="togglePick(${i})">🖼️ ${pic?'Picture planned':'Add a picture here'}</button>
+      ${isLearn?'':`<button class="btn small${pic?' on':''}" onclick="togglePick(${i})">🖼️ ${pic?'Picture planned':'Add a picture here'}</button>`}
       ${isLearn?'':`<button class="btn small" onclick="openPanel(${i},'ask')">❓ Ask Mr. Paul</button>`}</div>`;
     h+=panelHTML(i);
   }
@@ -705,7 +722,7 @@ function vWrite(){
   return h+'</div>';
 }
 function finishBar(top){ return `<div class="row" style="${top?'margin:0 0 6px':''};justify-content:space-between;background:#FFF4E2;border-radius:14px;padding:10px 14px">
-  <button class="btn small${S.coverPick?' on':''}" onclick="S.coverPick=!S.coverPick;S.prompts=null;render()">🖼️ ${S.coverPick?'Cover picture planned':'Add a cover picture'}</button>
+  ${S.mode==='learn'?'<span class="ex" style="margin:0">Your cover is designed on the next screen.</span>':`<button class="btn small${S.coverPick?' on':''}" onclick="S.coverPick=!S.coverPick;S.prompts=null;render()">🖼️ ${S.coverPick?'Cover picture planned':'Add a cover picture'}</button>`}
   <button class="btn main" onclick="go(wantsPics()?'pictures':'finish')">Finish my book →</button></div>`; }
 function scrollBottom(){ setTimeout(()=>{ const l=document.querySelector('.loading'); if(l) l.scrollIntoView({behavior:'smooth',block:'center'}); },60); }
 function scrollToNew(){ setTimeout(()=>{ const n=document.querySelector('.page.new')||$('pauseBox'); if(n) n.scrollIntoView({behavior:'smooth',block:'start'}); },80); }
@@ -730,6 +747,48 @@ async function askPage(i){ const q=$('pi'+i).value.trim(); if(!q){ toast('Type y
   try{ const d=await api({action:'ask',kind:'story',question:q,bookTitle:S.bookTitle,pageText:plain(S.pages[i].text)}); S.panel={i,type:'ask',answer:d.answer}; }
   catch(e){ if(!e.gate) toast(e.message); }
   render(); focusPg(i,true); }
+
+/* ---------- ✨ See a Realistic AI Image under each chapter (Learning Book; made only when tapped, kept for this visit only) ---------- */
+const CP_BAD=/\b(nude|naked|nsfw|sex|sexy|erotic|lingerie|undress|corpse|gore|blood|weapon|gun|bomb|explosive|execution|torture|drug)s?\b/gi;
+function chapterPrompt(i){
+  const p=S.pages[i], text=plain(p.text).replace(/\s+/g,' ').slice(0,320);
+  let q=`A realistic, true-to-life photograph-style picture for a chapter of a learning book about ${S.topic}. Chapter: "${p.title}". It shows: ${text}`;
+  if(S.cpAsk[i]) q+=` Change to make: ${S.cpAsk[i]}.`;
+  return q.replace(CP_BAD,'').slice(0,1400);
+}
+function chapterPicHTML(i){
+  const key='p'+i, img=S.images[key];
+  if(S.cpBusy[i]) return `<div class="ai-area cp"><div class="ai-wait"><span class="hg hg-sm" aria-hidden="true"></span><span>Making a realistic picture (about 30 seconds)…</span></div></div>`;
+  if(!img) return `<div class="ai-area cp"><button class="ai-btn" type="button" onclick="makeChapterPic(${i})">✨ ${S.cpErr[i]?'Try the Realistic AI Image again':'See a Realistic AI Image'}</button>${S.cpErr[i]?`<div class="ai-note">${esc(S.cpErr[i])}</div>`:''}
+    <div class="ownpic"><label>⬆ Or use my own picture<input type="file" accept="image/*" style="display:none" onchange="upload('${key}',this)"></label></div></div>`;
+  const left=4-(S.cpTw[i]||0);
+  return `<div class="ai-area cp"><div class="ai-pic"><img src="${img.src}" alt="Picture for chapter ${i+1}" title="Tap to see it bigger" onclick="openBig(this,true)">
+    ${img.ai?'<div class="ai-label">AI illustration, not a real photo · in your download it gets its own page, with a caption, after this chapter</div>':'<div class="ai-label" style="color:var(--steel)">Your picture · in your download it gets its own page, with a caption, after this chapter</div>'}
+    <div class="ai-row"><button class="ai-dl" type="button" onclick="dlPic('${key}')">⬇ Download Picture</button><button class="ai-dl" type="button" onclick="delete S.images['${key}'];render();focusPg(${i})">✕ Take it out of my book</button></div>
+    ${img.ai&&left>0?`<div class="ai-tweak"><label for="cpt${i}">Change the picture? (${left} change${left===1?'':'s'} left)</label><div class="ai-trow"><input id="cpt${i}" type="text" maxlength="200" autocomplete="off" onkeydown="if(event.key==='Enter')tweakChapterPic(${i})"><button type="button" onclick="tweakChapterPic(${i})">Update</button></div>
+      <div class="ai-hint">Examples: zoom in closer · show it outdoors · make it black and white</div></div>`:''}</div></div>`;
+}
+async function makeChapterPic(i){
+  if(S.cpBusy[i]) return; S.cpBusy[i]=true; S.cpErr[i]=''; render(); focusPg(i);
+  try{
+    const r=await fetch('/api/picture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:chapterPrompt(i),style:'realistic'})});
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(r.status===402) throw new Error('');
+    if(!r.ok||!j.data) throw new Error(j.error||j.message||'The picture couldn\'t be made this time. Please try again.');
+    await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ const max=1400, sc=Math.min(1,max/Math.max(im.width,im.height)), c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+      S.images['p'+i]={src:c.toDataURL('image/jpeg',0.86),w:c.width,h:c.height,ai:true}; res(); }; im.onerror=()=>rej(new Error('The picture came back damaged. Please try again.')); im.src='data:'+j.type+';base64,'+j.data; });
+  }catch(e){ S.cpErr[i]=e.message; }
+  S.cpBusy[i]=false; render(); focusPg(i);
+}
+function tweakChapterPic(i){
+  const f=$('cpt'+i), v=f?f.value.trim():''; if(!v){ toast('Type what to change first.'); return; }
+  if((S.cpTw[i]||0)>=4) return;
+  S.cpTw[i]=(S.cpTw[i]||0)+1; S.cpAsk[i]=v; delete S.images['p'+i]; makeChapterPic(i);
+}
+function dlPic(key){ const im=S.images[key]; if(!im) return;
+  const a=document.createElement('a'); a.href=im.src; a.download=(String(S.bookTitle||'my-mini-book').replace(/[^a-z0-9 _-]+/gi,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,40)||'my-mini-book')+'-'+key.replace('p','chapter-')+'.jpg';
+  document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500); }
 
 /* tap a bold word (Story Book) for a quick meaning */
 const defs={};
@@ -849,6 +908,7 @@ function closeBig(){ const lb = document.getElementById("lwlb"); if (lb) lb.styl
 document.addEventListener("click", e => {
   const t = e.target; if (!t || !t.id) return;
   if (t.id === "lwlbX" || t.id === "lwlbImg" || t.id === "lwlb" || t.id === "lwlbIn") closeBig();
+  if (t.id === "lwlbDl") { const a=document.createElement('a'); a.href=$('lwlbImg').src; a.download='my-mini-book-ai-image.jpg'; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeBig(); });
 window.openBig=openBig;
@@ -858,10 +918,7 @@ function vFinish(){
   const pics=Object.keys(S.images).length, cov=S.images.cover;
   return `<div class="card"><h2>🎉 Your book is ready, ${esc(S.author)}!</h2>
   <div class="two">${field('inBT','Book title','',S.bookTitle)}${S.mode==='learn'?field('inST','Subtitle','',S.subtitle):'<div></div>'}</div>
-  <div class="cover"><div class="pv">${cov?`<img src="${cov.src}" alt="Cover picture">`:'📷'}</div><div style="flex:1;min-width:220px">
-    <b style="color:var(--teal);font-size:19px">Your cover</b><div class="ex">Use any picture you like, even a photo of yourself. It stays on this device only.</div>
-    <div class="row" style="margin-top:6px"><label class="btn small main" style="display:inline-block">📷 ${cov?'Change the cover picture':'Use my own photo on the cover'}<input type="file" accept="image/*" style="display:none" onchange="keepTitles();upload('cover',this)"></label>
-    ${cov?`<button class="btn small" onclick="keepTitles();delete S.images.cover;render()">Remove</button>`:''}</div></div></div>
+  ${coverHTML()}
   <p class="lead" style="margin-top:14px">${S.pages.length} ${S.mode==='learn'?'chapters':'pages'}${pics?` · ${pics} picture${pics>1?'s':''}`:''} · written by ${esc(S.author)}</p>
   <div class="row"><button class="btn main" onclick="keepTitles();makePDF()">⬇️ Download my book (PDF)</button><button class="btn" onclick="keepTitles();copyBook()">📋 Copy my book for another AI</button>
     <button class="btn" onclick="keepTitles();go('write')">Back to my book</button><button class="btn dark" onclick="backToStart()">Make another book</button></div>
@@ -869,6 +926,53 @@ function vFinish(){
   ${S.mode==='learn'?`<div class="card"><h3 style="margin-top:0">❓ Ask Mr. Paul</h3><p class="lead">Still curious? Ask a follow-up question about ${esc(S.topic)}.</p>
     <div class="row" style="margin-top:4px"><input id="askQ" class="inp" style="flex:1" maxlength="400"><button class="btn main" id="askB" onclick="askPaul()">Ask</button></div><div id="askA"></div></div>`:''}`;
 }
+/* ---------- cover designs + ✨ AI cover picture ---------- */
+const COVERS=[['classic','Classic','Cream with teal bands'],['bold','Bold','Deep teal, white title'],['photo','Big Picture','Picture fills the top'],['clean','Clean','White with a thin frame']];
+function coverPreview(){ const c=S.images.cover, d=S.coverDesign||'classic';
+  const pic=c?`<div class="cvimg"><img src="${c.src}" alt=""></div>`:`<div class="cvimg none">${S.mode==='learn'?'?':'*'}</div>`;
+  const t=`<div class="cvt">${esc(S.bookTitle||'My Mini Book')}</div>${S.subtitle&&S.mode==='learn'?`<div class="cvs">${esc(S.subtitle)}</div>`:''}`;
+  return `<div class="cvp ${d}">${d==='photo'?pic+t:t+pic}<div class="cva">Written by ${esc(S.author)}</div></div>`; }
+function coverHTML(){
+  const c=S.images.cover, left=4-(S.coverTw||0);
+  let pic;
+  if(S.coverBusy) pic=`<div class="ai-wait"><span class="hg hg-sm" aria-hidden="true"></span><span>Making your cover picture (about 30 seconds)…</span></div>`;
+  else pic=`<div class="row" style="margin-top:4px"><button class="btn small main" onclick="keepTitles();makeCoverPic()">✨ ${c&&c.ai?'Make a new AI cover picture':'Make an AI cover picture'}</button>
+      <label class="btn small" style="display:inline-block">📷 ${c&&!c.ai?'Change my photo':'Use my own photo'}<input type="file" accept="image/*" style="display:none" onchange="keepTitles();upload('cover',this)"></label>
+      ${c?`<button class="btn small" onclick="keepTitles();delete S.images.cover;render()">Remove</button>`:''}</div>
+    ${S.coverErr?`<div class="ai-note">${esc(S.coverErr)}</div>`:''}
+    ${c&&c.ai&&left>0?`<div class="ai-tweak"><label for="cvt">Change the cover picture? (${left} change${left===1?'':'s'} left)</label><div class="ai-trow"><input id="cvt" type="text" maxlength="200" autocomplete="off" onkeydown="if(event.key==='Enter'){keepTitles();tweakCoverPic()}"><button type="button" onclick="keepTitles();tweakCoverPic()">Update</button></div>
+      <div class="ai-hint">Examples: brighter colors · show it up close · add a sunset sky</div></div>`:''}
+    ${c&&c.ai?'<div class="ai-label">AI illustration, not a real photo</div>':''}`;
+  return `<div class="cover"><div class="pv2">${coverPreview()}</div><div style="flex:1;min-width:230px">
+    <b style="color:var(--teal);font-size:19px">Design your cover</b>
+    <div class="ex">1. Pick a look</div>
+    <div class="cvpick">${COVERS.map(([k,n,d])=>`<button type="button" class="${(S.coverDesign||'classic')===k?'on':''}" onclick="keepTitles();S.coverDesign='${k}';render()"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="ex" style="margin-top:10px">2. Add a cover picture (optional). An AI picture made from your book, or any photo you like, even one of yourself. It stays on this device only.</div>
+    ${pic}</div></div>`;
+}
+function coverPrompt(){
+  const title=S.bookTitle||S.topic||'My Mini Book';
+  let q = S.mode==='learn'
+    ? `A realistic, eye-catching book cover picture for a learning book titled "${title}" about ${S.topic}. Show the main subject clearly and centered, with a simple, uncluttered background.`
+    : `A book cover picture for a children's story titled "${title}". The story begins: ${plain((S.pages[0]||{}).text).replace(/\s+/g,' ').slice(0,260)} Show the main character in a fun, inviting scene.`;
+  if(S.coverAsk) q+=` Change to make: ${S.coverAsk}.`;
+  return q.replace(CP_BAD,'').slice(0,1400);
+}
+async function makeCoverPic(){
+  if(S.coverBusy) return; S.coverBusy=true; S.coverErr=''; render();
+  try{
+    const r=await fetch('/api/picture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:coverPrompt(),style:S.mode==='learn'?'realistic':(S.style||'storybook')})});
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(r.status===402) throw new Error('');
+    if(!r.ok||!j.data) throw new Error(j.error||j.message||'The cover picture couldn\'t be made this time. Please try again.');
+    await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ const max=1400, sc=Math.min(1,max/Math.max(im.width,im.height)), c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+      S.images.cover={src:c.toDataURL('image/jpeg',0.86),w:c.width,h:c.height,ai:true}; res(); }; im.onerror=()=>rej(new Error('The picture came back damaged. Please try again.')); im.src='data:'+j.type+';base64,'+j.data; });
+  }catch(e){ S.coverErr=e.message; }
+  S.coverBusy=false; render();
+}
+function tweakCoverPic(){ const f=$('cvt'), v=f?f.value.trim():''; if(!v){ toast('Type what to change first.'); return; }
+  if((S.coverTw||0)>=4) return; S.coverTw=(S.coverTw||0)+1; S.coverAsk=v; makeCoverPic(); }
 function keepTitles(){ if($('inBT')) S.bookTitle=$('inBT').value.trim()||S.bookTitle; if($('inST')) S.subtitle=$('inST').value.trim(); }
 async function askPaul(){ const q=$('askQ').value.trim(); if(!q){ toast('Type your question first.'); return; }
   const b=$('askB'); b.disabled=true; $('askA').innerHTML=loading('learn','Mr. Paul is thinking...');
@@ -906,14 +1010,44 @@ function makePDF(){
     const ls=doc.splitTextToSize(pdfSafe(text),W); ls.forEach((l,i)=>doc.text(l,PW/2,y+i*size*1.2,{align:'center'})); return y+ls.length*size*1.2; }
   function image(img,maxH,y){ const sc=Math.min(W/img.w,maxH/img.h), w=img.w*sc, h=img.h*sc; doc.addImage(img.src,'JPEG',(PW-w)/2,y,w,h); return y+h; }
 
-  // cover
-  doc.setFillColor(255,248,236); doc.rect(0,0,PW,PH,'F');
-  doc.setFillColor(...TEAL); doc.rect(0,0,PW,24,'F'); doc.rect(0,PH-24,PW,24,'F');
-  let y=centered(S.bookTitle||'My Mini Book',34,'helvetica',TEAL,120);
-  if(S.subtitle) y=centered(S.subtitle,17,'helvetica',INK,y+6,'normal');
-  if(S.images.cover){ y=image(S.images.cover,340,y+26); } else { doc.setFillColor(...SUN); doc.circle(PW/2,y+150,90,'F'); doc.setFontSize(60); doc.setTextColor(...CORAL); doc.setFont('helvetica','bold'); doc.text(learn?'?':'*',PW/2,y+170,{align:'center'}); y+=260; }
-  centered('Written by '+S.author,22,'helvetica',CORAL,Math.max(y+50,610));
-  centered('A Learn...Wow! My Mini Book  -  '+new Date().getFullYear(),12,'helvetica',INK,PH-50,'normal');
+  // cover (follows the design picked on the finish screen)
+  const cd=S.coverDesign||'classic', cov=S.images.cover, WHITE=[255,255,255];
+  function placeholder(y,col){ doc.setFillColor(...SUN); doc.circle(PW/2,y+150,90,'F'); doc.setFontSize(60); doc.setTextColor(...(col||CORAL)); doc.setFont('helvetica','bold'); doc.text(learn?'?':'*',PW/2,y+170,{align:'center'}); return y+260; }
+  let y;
+  if(cd==='bold'){
+    doc.setFillColor(...TEAL); doc.rect(0,0,PW,PH,'F');
+    y=centered(S.bookTitle||'My Mini Book',36,'helvetica',WHITE,120);
+    if(S.subtitle) y=centered(S.subtitle,17,'helvetica',SUN,y+6,'normal');
+    if(cov){ const sc=Math.min(W/cov.w,330/cov.h), w=cov.w*sc, h=cov.h*sc, x=(PW-w)/2; doc.setFillColor(...WHITE); doc.rect(x-8,y+22,w+16,h+16,'F'); doc.addImage(cov.src,'JPEG',x,y+30,w,h); y+=30+h+8; } else y=placeholder(y);
+    centered('Written by '+S.author,22,'helvetica',SUN,Math.max(y+50,610));
+    centered('A Learn...Wow! My Mini Book  -  '+new Date().getFullYear(),12,'helvetica',WHITE,PH-50,'normal');
+  } else if(cd==='photo'){
+    doc.setFillColor(255,248,236); doc.rect(0,0,PW,PH,'F');
+    const top=470; doc.setFillColor(...TEAL); doc.rect(0,0,PW,top,'F');
+    if(cov){ const sc=Math.min(PW/cov.w,top/cov.h), w=cov.w*sc, h=cov.h*sc; doc.addImage(cov.src,'JPEG',(PW-w)/2,(top-h)/2,w,h); }
+    else { doc.setFillColor(...SUN); doc.circle(PW/2,top/2,90,'F'); doc.setFontSize(60); doc.setTextColor(...CORAL); doc.setFont('helvetica','bold'); doc.text(learn?'?':'*',PW/2,top/2+20,{align:'center'}); }
+    doc.setFillColor(...CORAL); doc.rect(0,top,PW,8,'F');
+    y=centered(S.bookTitle||'My Mini Book',32,'helvetica',TEAL,top+60);
+    if(S.subtitle) y=centered(S.subtitle,16,'helvetica',INK,y+4,'normal');
+    centered('Written by '+S.author,20,'helvetica',CORAL,Math.max(y+30,680));
+    centered('A Learn...Wow! My Mini Book  -  '+new Date().getFullYear(),11,'helvetica',INK,PH-36,'normal');
+  } else if(cd==='clean'){
+    doc.setFillColor(255,255,255); doc.rect(0,0,PW,PH,'F');
+    doc.setDrawColor(...CORAL); doc.setLineWidth(2); doc.rect(28,28,PW-56,PH-56); doc.setLineWidth(0.6); doc.rect(36,36,PW-72,PH-72);
+    y=centered(S.bookTitle||'My Mini Book',34,'helvetica',INK,130);
+    if(S.subtitle) y=centered(S.subtitle,16,'helvetica',GREY,y+6,'normal');
+    if(cov){ y=image(cov,320,y+30); } else y=placeholder(y);
+    centered('Written by '+S.author,20,'helvetica',TEAL,Math.max(y+50,620));
+    centered('A Learn...Wow! My Mini Book  -  '+new Date().getFullYear(),11,'helvetica',GREY,PH-56,'normal');
+  } else {
+    doc.setFillColor(255,248,236); doc.rect(0,0,PW,PH,'F');
+    doc.setFillColor(...TEAL); doc.rect(0,0,PW,24,'F'); doc.rect(0,PH-24,PW,24,'F');
+    y=centered(S.bookTitle||'My Mini Book',34,'helvetica',TEAL,120);
+    if(S.subtitle) y=centered(S.subtitle,17,'helvetica',INK,y+6,'normal');
+    if(cov){ y=image(cov,340,y+26); } else y=placeholder(y);
+    centered('Written by '+S.author,22,'helvetica',CORAL,Math.max(y+50,610));
+    centered('A Learn...Wow! My Mini Book  -  '+new Date().getFullYear(),12,'helvetica',INK,PH-50,'normal');
+  }
 
   let tocPage=0; const starts=[];
   if(learn){ newPage(); tocPage=doc.getNumberOfPages(); }
@@ -928,11 +1062,26 @@ function makePDF(){
     doc.setFont('times','bold'); doc.setFontSize(learn?20:22); doc.setTextColor(...TEAL);
     doc.splitTextToSize(pdfSafe(p.title),W).forEach(l=>{ doc.text(l,PW/2,ctx.y,{align:'center'}); ctx.y+=26; });
     doc.setDrawColor(201,162,74); doc.setLineWidth(1); doc.line(PW/2-30,ctx.y-8,PW/2+30,ctx.y-8); ctx.y+=10;
-    const img=S.images['p'+i]; if(img) ctx.y=image(img,learn?220:280,ctx.y)+16;
+    const img=S.images['p'+i]; if(img&&!learn) ctx.y=image(img,280,ctx.y)+16; // Learning Book: picture gets its own page after the chapter
     para(p.text,body,'times',INK);
     if(p.didYouKnow){ const L=lines('Did you know? '+p.didYouKnow,11,'helvetica',W-24), h=L.length*16+16;
       if(ctx.y+h>PH-M) newPage(); doc.setFillColor(...SUN); doc.roundedRect(M,ctx.y,W,h,8,8,'F'); doc.setTextColor(...INK);
       L.forEach((l,k)=>drawLine(l,M+12,ctx.y+20+k*16,11,'helvetica')); ctx.y+=h; }
+    // Learning Book: the chapter's picture goes on its own full page, with a caption, so it never takes space from the writing
+    if(img&&learn){
+      newPage();
+      const capH=86, maxH=PH-2*M-capH, sc=Math.min(W/img.w,maxH/img.h), w=img.w*sc, h=img.h*sc;
+      const top=M+Math.max(0,(maxH-h)/2)-10;
+      doc.setDrawColor(225,214,190); doc.setLineWidth(1); doc.rect((PW-w)/2-6,top-6,w+12,h+12);
+      doc.addImage(img.src,'JPEG',(PW-w)/2,top,w,h);
+      let cy=top+h+30;
+      doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...TEAL);
+      doc.splitTextToSize(pdfSafe(`Picture ${i+1}. ${p.title}`),W).forEach(l=>{ doc.text(l,PW/2,cy,{align:'center'}); cy+=16; });
+      const first=(plain(p.text).replace(/\s+/g,' ').match(/^.{20,180}?[.!?](\s|$)/)||[''])[0].trim();
+      if(first){ doc.setFont('times','italic'); doc.setFontSize(11); doc.setTextColor(...INK); doc.splitTextToSize(pdfSafe(first),W-40).slice(0,3).forEach(l=>{ doc.text(l,PW/2,cy+2,{align:'center'}); cy+=14; }); }
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...GREY);
+      doc.text(pdfSafe(img.ai?'AI illustration, not a real photo':'Picture added by '+(S.author||'the author')),PW/2,cy+10,{align:'center'});
+    }
   });
 
   // back pages
