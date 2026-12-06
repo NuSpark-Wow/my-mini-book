@@ -1137,8 +1137,15 @@ const INFRAME=window.parent!==window, VIEW={y:0,h:window.innerHeight};
 function frameTop(){ if(INFRAME) try{ parent.postMessage({type:'mb-top'},'*'); }catch(e){} }
 if(INFRAME){
   document.body.classList.add('inframe');
-  let last=0; const send=()=>{ const h=Math.ceil(document.documentElement.scrollHeight); if(Math.abs(h-last)>4){ last=h; parent.postMessage({type:'mb-height',h},'*'); } };
-  try{ new ResizeObserver(send).observe(document.body); }catch(e){ setInterval(send,800); }
+  // measure the real content (not the frame's own old height, and not the hints drawer or pop-ups), so the frame can shrink back after a long page
+  const contentH=()=>{ let b=0; Array.prototype.forEach.call(document.body.children,el=>{ if(/^(hints|toast|lwlb)$/.test(el.id)||el.tagName==='SCRIPT') return;
+      const cs=getComputedStyle(el); if(cs.display==='none'||cs.position==='fixed'||cs.position==='absolute') return;
+      b=Math.max(b, el.getBoundingClientRect().bottom+window.scrollY+(parseFloat(cs.marginBottom)||0)); });
+    const lb=document.getElementById('lwlb'); if(lb&&lb.style.display==='block') b=Math.max(b, lb.offsetTop+lb.offsetHeight);
+    return Math.ceil(b+(parseFloat(getComputedStyle(document.body).paddingBottom)||0)); };
+  let last=0; const send=()=>{ const h=contentH(); if(h>0&&Math.abs(h-last)>4){ last=h; parent.postMessage({type:'mb-height',h},'*'); } };
+  try{ const ro=new ResizeObserver(send); ro.observe(document.body); Array.prototype.forEach.call(document.body.children,el=>{ if(el.tagName!=='SCRIPT') ro.observe(el); }); }catch(e){}
+  setInterval(send,1000);
   window.addEventListener('load',send); setTimeout(send,300);
   // the website tells the tool which part of it is on screen, so messages and the hints drawer show where the reader is looking
   window.addEventListener('message',e=>{ const d=e.data; if(!d||d.type!=='mb-view') return; VIEW.y=Math.max(0,d.y|0); VIEW.h=Math.max(300,d.h|0);
